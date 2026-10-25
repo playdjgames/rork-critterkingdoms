@@ -18,6 +18,7 @@ struct WorldView: View {
     @State private var burst = false
     @State private var raceActive = false
     @State private var raceTime = 0.0
+    @State private var ownedSimple: Set<String> = []
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -93,6 +94,14 @@ struct WorldView: View {
                         .position(x: item.x, y: item.y)
                         .allowsHitTesting(false)
                 }
+                ForEach(StoreCatalog.items.filter { ownedSimple.contains($0.id) }) { item in
+                    if item.id == "simple.flower" {
+                        Circle().fill(Color.pink).frame(width: 12).position(x: 80, y: 120)
+                    }
+                    if item.id == "simple.ball" {
+                        Circle().fill(Color.blue).frame(width: 16).position(x: 140, y: 200)
+                    }
+                }
                 // Wild critter and player keep their existing TimelineView animations
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
                 Circle().fill(Color.green).frame(width: 24)
@@ -132,6 +141,10 @@ struct WorldView: View {
                 .padding()
             }
             .onAppear {
+                if let data = UserDefaults.standard.data(forKey: "ownedItems"),
+                   let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
+                    ownedSimple = set
+                }
                 if playerPos == nil {
                     playerPos = CGPoint(x: size.width * 0.38, y: size.height * 0.5)
                 }
