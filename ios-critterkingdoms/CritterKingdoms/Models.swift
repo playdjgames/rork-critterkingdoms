@@ -21,6 +21,35 @@ struct GameState: Codable {
     var placed: [PlacedItem]
     var musicOn: Bool
     var sfxOn: Bool
+    var coins: Int
+    var quests: [Quest]
+}
+
+// Keeps older saves (without coins/quests) loading instead of resetting progress.
+extension GameState {
+    private enum CodingKeys: String, CodingKey {
+        case starter, discovered, placed, musicOn, sfxOn, coins, quests
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        starter = try c.decodeIfPresent(Critter.self, forKey: .starter)
+        discovered = try c.decodeIfPresent([Critter].self, forKey: .discovered) ?? []
+        placed = try c.decodeIfPresent([PlacedItem].self, forKey: .placed) ?? []
+        musicOn = try c.decodeIfPresent(Bool.self, forKey: .musicOn) ?? true
+        sfxOn = try c.decodeIfPresent(Bool.self, forKey: .sfxOn) ?? true
+        coins = try c.decodeIfPresent(Int.self, forKey: .coins) ?? 0
+        quests = try c.decodeIfPresent([Quest].self, forKey: .quests) ?? []
+    }
+}
+
+struct Quest: Identifiable, Codable {
+    let id: UUID
+    var title: String
+    var goal: Int
+    var progress: Int
+    var reward: Int
+    var isComplete: Bool
 }
 
 enum ItemKind {

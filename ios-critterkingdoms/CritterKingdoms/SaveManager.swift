@@ -7,7 +7,7 @@ final class SaveManager {
     func load() -> GameState {
         guard let data = UserDefaults.standard.data(forKey: key),
               let state = try? JSONDecoder().decode(GameState.self, from: data) else {
-            return GameState(starter: nil, discovered: [], placed: [], musicOn: true, sfxOn: true)
+            return GameState(starter: nil, discovered: [], placed: [], musicOn: true, sfxOn: true, coins: 0, quests: [])
         }
         return state
     }
