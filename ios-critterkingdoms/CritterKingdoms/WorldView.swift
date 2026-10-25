@@ -24,6 +24,8 @@ struct WorldView: View {
     @State private var onBoat = false
     @State private var boatX: CGFloat = 0
     @State private var boatY: CGFloat = 0
+    @State private var critterTarget = CGPoint(x: 200, y: 300)
+    @State private var critterIdle = 0
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -213,6 +215,20 @@ struct WorldView: View {
                     idleTime = 0
                 }
                 move(in: size)
+                critterIdle += 1
+                if critterIdle > 180 {
+                    critterTarget = CGPoint(x: CGFloat.random(in: 40...(size.width - 40)), y: CGFloat.random(in: 40...(size.height - 40)))
+                    critterIdle = 0
+                }
+                let cdx = critterTarget.x - followerPos.x
+                let cdy = critterTarget.y - followerPos.y
+                if hypot(cdx, cdy) > 8 {
+                    followerPos.x += cdx * 0.02
+                    followerPos.y += cdy * 0.02
+                    isWalking = true
+                } else {
+                    isWalking = joy != .zero
+                }
             }
         }
         .ignoresSafeArea(edges: .bottom)
