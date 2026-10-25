@@ -111,11 +111,17 @@ struct WorldView: View {
                         .allowsHitTesting(false)
                 }
                 ForEach(StoreCatalog.items.filter { ownedSimple.contains($0.id) }) { item in
-                    if item.id == "simple.flower" {
-                        Circle().fill(Color.pink).frame(width: 12).position(x: 80, y: 120)
-                    }
-                    if item.id == "simple.ball" {
-                        Circle().fill(Color.blue).frame(width: 16).position(x: 140, y: 200)
+                    switch item.id {
+                    case "simple.flower":
+                        Circle().fill(Color.pink).frame(width: 14).position(x: size.width * 0.2, y: size.height * 0.3)
+                    case "simple.ball":
+                        Circle().fill(Color.blue).frame(width: 18).position(x: size.width * 0.35, y: size.height * 0.45)
+                    case "simple.rock":
+                        Circle().fill(Color.gray).frame(width: 16).position(x: size.width * 0.55, y: size.height * 0.6)
+                    case "simple.hat":
+                        Image(systemName: "crown.fill").foregroundStyle(.yellow).position(x: size.width * 0.25, y: size.height * 0.5)
+                    default:
+                        EmptyView()
                     }
                 }
                 Circle().fill(Color.green).frame(width: 24)
