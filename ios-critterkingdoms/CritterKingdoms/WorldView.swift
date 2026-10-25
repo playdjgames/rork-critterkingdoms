@@ -323,9 +323,9 @@ struct WorldView: View {
         let inside = hypot(p.x - target.x, p.y - target.y) < radius
         if inside && !nearby.contains(key) {
             nearby.insert(key)
-            print("[World] reaction start: \(key)")
+            CrashReporter.note("reaction start: \(key)")
             action()
-            print("[World] reaction done: \(key)")
+            CrashReporter.note("reaction done: \(key) (screen redraw next)")
         } else if !inside && nearby.contains(key) {
             nearby.remove(key)
         }
