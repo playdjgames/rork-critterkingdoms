@@ -57,6 +57,7 @@ struct WorldView: View {
                         .position(x: x, y: y)
                 }
                 .allowsHitTesting(false)
+                if !inForest {
                 // River with gradient and edge highlight
                 Path { p in
                     p.move(to: CGPoint(x: size.width * 0.72, y: 0))
@@ -77,6 +78,20 @@ struct WorldView: View {
                     .position(x: size.width * spot.0, y: size.height * spot.1)
                 }
                 .allowsHitTesting(false)
+                // Objects with soft shadows
+                bed.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(bedSpot, size))
+                foodBowl.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(foodSpot, size))
+                ball.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(ballSpot, size))
+                // Wild critter and player keep their existing TimelineView animations
+                wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
+                } else {
+                    // darker ground already handled
+                    ForEach(0..<6, id: \.self) { i in
+                        tree(size: 80).position(x: size.width * (0.15 + CGFloat(i) * 0.14), y: size.height * (i % 2 == 0 ? 0.25 : 0.55))
+                    }
+                    Circle().fill(Color.brown).frame(width: 40).position(x: size.width * 0.5, y: size.height * 0.7) // log
+                    Circle().fill(Color.green).frame(width: 22).position(x: size.width * 0.3, y: size.height * 0.4) // Pip spot
+                }
                 ForEach(coinSpots.indices, id: \.self) { i in
                     if !collected.contains(i) {
                         Circle().fill(Color.yellow).frame(width: 18)
@@ -89,10 +104,6 @@ struct WorldView: View {
                             }
                     }
                 }
-                // Objects with soft shadows
-                bed.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(bedSpot, size))
-                foodBowl.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(foodSpot, size))
-                ball.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(ballSpot, size))
                 // Items placed in Build mode
                 ForEach(store.state.placed) { item in
                     PlacedItemIcon(kind: item.kind)
@@ -107,8 +118,6 @@ struct WorldView: View {
                         Circle().fill(Color.blue).frame(width: 16).position(x: 140, y: 200)
                     }
                 }
-                // Wild critter and player keep their existing TimelineView animations
-                wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
                 Circle().fill(Color.green).frame(width: 24)
                     .position(point(secondWildSpot, size))
                     .allowsHitTesting(false)
