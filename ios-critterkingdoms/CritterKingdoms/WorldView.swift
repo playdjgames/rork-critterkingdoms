@@ -13,6 +13,7 @@ struct WorldView: View {
     @State private var isWalking = false
     @State private var isSleeping = false
     @State private var isPlaying = false
+    @State private var cameraOffset = CGSize.zero
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -30,6 +31,7 @@ struct WorldView: View {
         GeometryReader { geo in
             let size = geo.size
             ZStack {
+            Group {
                 // Ground with subtle texture
                 LinearGradient(colors: [Theme.grassLight, Theme.grassDark], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
@@ -90,6 +92,8 @@ struct WorldView: View {
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
             }
+            .offset(cameraOffset)
+            }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 12) {
                     joystick
@@ -129,6 +133,8 @@ struct WorldView: View {
         p = CGPoint(x: p.x * 0.85 + (playerPos?.x ?? p.x) * 0.15, y: p.y * 0.85 + (playerPos?.y ?? p.y) * 0.15)
         if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
         playerPos = p
+        let target = CGSize(width: (size.width / 2) - p.x, height: (size.height / 2) - p.y)
+        cameraOffset = CGSize(width: cameraOffset.width * 0.9 + target.width * 0.1, height: cameraOffset.height * 0.9 + target.height * 0.1)
         isWalking = joy != .zero
 
         let starterName = store.state.starter?.name ?? "Your critter"
