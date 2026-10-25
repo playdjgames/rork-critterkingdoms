@@ -27,34 +27,54 @@ struct WorldView: View {
         GeometryReader { geo in
             let size = geo.size
             ZStack {
-                Theme.meadow
-                grassSpeckles(size)
-                river(size)
-                waterfall(size)
-                bridge(size)
-
-                tree(size: 90).position(x: size.width * 0.12, y: size.height * 0.12)
-                tree(size: 70).position(x: size.width * 0.50, y: size.height * 0.10)
-                tree(size: 100).position(x: size.width * 0.10, y: size.height * 0.56)
-                tree(size: 80).position(x: size.width * 0.42, y: size.height * 0.68)
-                tree(size: 76).position(x: size.width * 0.93, y: size.height * 0.48)
-
-                bed.position(point(bedSpot, size))
-                foodBowl.position(point(foodSpot, size))
-                ball.position(point(ballSpot, size))
-
+                // Ground with subtle texture
+                LinearGradient(colors: [Color(hex: 0x7CB342), Color(hex: 0x558B2F)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                // Soft grass speckles (seeded per index so they stay put between frames)
+                ForEach(0..<40, id: \.self) { i in
+                    var rng = SeededRandom(seed: UInt64(i + 1) &* 2654435761)
+                    let d = 2 + rng.next() * 3
+                    let x = rng.next() * size.width
+                    let y = rng.next() * size.height
+                    Circle()
+                        .fill(Color.white.opacity(0.08))
+                        .frame(width: d)
+                        .position(x: x, y: y)
+                }
+                .allowsHitTesting(false)
+                // River with gradient and edge highlight
+                Path { p in
+                    p.move(to: CGPoint(x: size.width * 0.72, y: 0))
+                    p.addCurve(to: CGPoint(x: size.width * 0.68, y: size.height),
+                               control1: CGPoint(x: size.width * 0.78, y: size.height * 0.3),
+                               control2: CGPoint(x: size.width * 0.62, y: size.height * 0.7))
+                }
+                .stroke(LinearGradient(colors: [Color(hex: 0x4FC3F7), Color(hex: 0x0288D1)], startPoint: .top, endPoint: .bottom), lineWidth: 36)
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                .allowsHitTesting(false)
+                // Trees with trunks and layered canopy
+                ForEach([(0.15, 0.18), (0.48, 0.14), (0.12, 0.58), (0.42, 0.72), (0.88, 0.52)], id: \.0) { spot in
+                    VStack(spacing: 0) {
+                        Circle().fill(Color(hex: 0x2E7D32)).frame(width: 54, height: 54)
+                        Rectangle().fill(Color(hex: 0x5D4037)).frame(width: 8, height: 14)
+                    }
+                    .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
+                    .position(x: size.width * spot.0, y: size.height * spot.1)
+                }
+                .allowsHitTesting(false)
+                // Objects with soft shadows
+                bed.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(bedSpot, size))
+                foodBowl.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(foodSpot, size))
+                ball.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(ballSpot, size))
+                // Items placed in Build mode
                 ForEach(store.state.placed) { item in
                     PlacedItemIcon(kind: item.kind)
                         .position(x: item.x, y: item.y)
                         .allowsHitTesting(false)
                 }
-
-                wildCritter
-                    .position(point(wildSpot, size))
-                    .onTapGesture { discover() }
-
-                player
-                    .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                // Wild critter and player keep their existing TimelineView animations
+                wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
+                player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
             }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -89,9 +109,10 @@ struct WorldView: View {
 
     private func move(in size: CGSize) {
         guard joy != .zero, var p = playerPos else { return }
-        let speed: CGFloat = 0.09
+        let speed: CGFloat = 0.045
         p.x = min(max(24, p.x + joy.width * speed), size.width - 24)
         p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+        p = CGPoint(x: p.x * 0.85 + (playerPos?.x ?? p.x) * 0.15, y: p.y * 0.85 + (playerPos?.y ?? p.y) * 0.15)
         if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
         playerPos = p
         isWalking = joy != .zero
