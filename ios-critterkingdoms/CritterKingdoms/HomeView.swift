@@ -54,6 +54,12 @@ struct HomeView: View {
                                     .foregroundStyle(Color(hex: 0x6B7280))
                                     .frame(width: 52, height: 52)
                             }
+                            menuButton("Inventory", dest: "inventory") {
+                                Image(systemName: "shippingbox.fill")
+                                    .font(.title)
+                                    .foregroundStyle(Color(hex: 0x6B7280))
+                                    .frame(width: 52, height: 52)
+                            }
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 28)
@@ -78,6 +84,7 @@ struct HomeView: View {
                 else if dest == "settings" { SettingsView() }
                 else if dest == "quests" { QuestView() }
                 else if dest == "shop" { StoreView() }
+                else if dest == "inventory" { InventoryView() }
             }
         }
         .tint(Theme.leaf)
