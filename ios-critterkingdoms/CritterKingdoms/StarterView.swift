@@ -40,10 +40,15 @@ struct StarterView: View {
                             TextField("Name", text: $name)
                                 .font(.title3.weight(.semibold))
                                 .fontDesign(.rounded)
+                                .foregroundStyle(Theme.ink)
+                                .tint(Theme.leaf)
                                 .multilineTextAlignment(.center)
                                 .padding(.vertical, 14)
+                                .padding(.horizontal, 12)
                                 .background(Theme.surface, in: .rect(cornerRadius: 18))
                                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.leaf.opacity(0.35), lineWidth: 2))
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
 
                             Button {
                                 let species = starters.first { $0.name == chosen }?.species ?? "Forest"
