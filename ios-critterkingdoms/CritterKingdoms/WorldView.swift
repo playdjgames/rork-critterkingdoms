@@ -14,6 +14,7 @@ struct WorldView: View {
     @State private var isSleeping = false
     @State private var isPlaying = false
     @State private var cameraOffset = CGSize.zero
+    @State private var followerPos = CGPoint(x: 160, y: 280)
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -91,6 +92,7 @@ struct WorldView: View {
                 // Wild critter and player keep their existing TimelineView animations
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
             .offset(cameraOffset)
             }
@@ -135,6 +137,13 @@ struct WorldView: View {
         playerPos = p
         let target = CGSize(width: (size.width / 2) - p.x, height: (size.height / 2) - p.y)
         cameraOffset = CGSize(width: cameraOffset.width * 0.9 + target.width * 0.1, height: cameraOffset.height * 0.9 + target.height * 0.1)
+        let dx = p.x - followerPos.x
+        let dy = p.y - followerPos.y
+        let dist = hypot(dx, dy)
+        if dist > 40 {
+            followerPos.x += dx * 0.08
+            followerPos.y += dy * 0.08
+        }
         isWalking = joy != .zero
 
         let starterName = store.state.starter?.name ?? "Your critter"
