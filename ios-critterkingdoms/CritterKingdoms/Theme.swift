@@ -11,6 +11,11 @@ enum Theme {
     static let sun = Color(hex: 0xFFC93C)
     static let ink = Color(hex: 0x2B2A33)
     static let bark = Color(hex: 0x8B5A2B)
+    static let grassLight = Color(hex: 0x7CB342)
+    static let grassDark = Color(hex: 0x558B2F)
+    static let waterLight = Color(hex: 0x4FC3F7)
+    static let waterDark = Color(hex: 0x0288D1)
+    static let trunk = Color(hex: 0x5D4037)
 
     static func imageName(forSpecies species: String) -> String {
         switch species {

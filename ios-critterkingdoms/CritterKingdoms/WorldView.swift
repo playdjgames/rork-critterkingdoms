@@ -28,7 +28,7 @@ struct WorldView: View {
             let size = geo.size
             ZStack {
                 // Ground with subtle texture
-                LinearGradient(colors: [Color(hex: 0x7CB342), Color(hex: 0x558B2F)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Theme.grassLight, Theme.grassDark], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 // Soft grass speckles (seeded per index so they stay put between frames)
                 ForEach(0..<40, id: \.self) { i in
@@ -49,14 +49,14 @@ struct WorldView: View {
                                control1: CGPoint(x: size.width * 0.78, y: size.height * 0.3),
                                control2: CGPoint(x: size.width * 0.62, y: size.height * 0.7))
                 }
-                .stroke(LinearGradient(colors: [Color(hex: 0x4FC3F7), Color(hex: 0x0288D1)], startPoint: .top, endPoint: .bottom), lineWidth: 36)
+                .stroke(LinearGradient(colors: [Theme.waterLight, Theme.waterDark], startPoint: .top, endPoint: .bottom), lineWidth: 36)
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
                 .allowsHitTesting(false)
                 // Trees with trunks and layered canopy
                 ForEach([(0.15, 0.18), (0.48, 0.14), (0.12, 0.58), (0.42, 0.72), (0.88, 0.52)], id: \.0) { spot in
                     VStack(spacing: 0) {
                         Circle().fill(Color(hex: 0x2E7D32)).frame(width: 54, height: 54)
-                        Rectangle().fill(Color(hex: 0x5D4037)).frame(width: 8, height: 14)
+                        Rectangle().fill(Theme.trunk).frame(width: 8, height: 14)
                     }
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
                     .position(x: size.width * spot.0, y: size.height * spot.1)
