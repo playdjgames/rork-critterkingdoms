@@ -6,18 +6,6 @@ struct StoreView: View {
     @State private var owned: Set<String> = []
     @State private var notEnough: String?
 
-    // Coin prices used for now instead of the dollar strings.
-    private let coinPrices: [String: Int] = [
-        "critters.dragon": 40,
-        "critters.ocean": 40,
-        "outfits.pirate": 20,
-        "outfits.space": 40,
-        "decor.candy": 20,
-        "habitat.castle": 60,
-        "vehicle.boat": 40,
-        "world.dino": 100
-    ]
-
     var body: some View {
         Group {
             if !parentUnlocked {
@@ -28,37 +16,10 @@ struct StoreView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
                 List {
-                    ForEach(["Critters", "Outfits", "Decor", "Habitats", "Vehicles", "Worlds"], id: \.self) { cat in
+                    ForEach(["Simple", "Special", "Coins"], id: \.self) { cat in
                         Section(cat) {
                             ForEach(StoreCatalog.items.filter { $0.category == cat }) { item in
-                                HStack {
-                                    VStack(alignment: .leading) {
-                                        Text(item.name).font(.headline)
-                                        Text(item.detail).font(.caption).foregroundStyle(.secondary)
-                                        if notEnough == item.id {
-                                            Text("Not enough coins")
-                                                .font(.caption)
-                                                .foregroundStyle(.red)
-                                        }
-                                    }
-                                    Spacer()
-                                    if owned.contains(item.id) {
-                                        Text("Owned").foregroundStyle(.green)
-                                    } else {
-                                        let cost = coinPrices[item.id] ?? 0
-                                        Button("\(cost) coins") {
-                                            // Placeholder until real StoreKit products are added.
-                                            // Real purchase will go here later.
-                                            if store.spendCoins(cost) {
-                                                owned.insert(item.id)
-                                                notEnough = nil
-                                            } else {
-                                                notEnough = item.id
-                                            }
-                                        }
-                                        .buttonStyle(.bordered)
-                                    }
-                                }
+                                row(item)
                             }
                         }
                     }
@@ -76,6 +37,48 @@ struct StoreView: View {
             if let data = try? JSONEncoder().encode(new) {
                 UserDefaults.standard.set(data, forKey: "ownedItems")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ item: StoreItem) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(item.name).font(.headline)
+                Text(item.detail).font(.caption).foregroundStyle(.secondary)
+                if notEnough == item.id {
+                    Text("Not enough coins")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+            Spacer()
+            if owned.contains(item.id) {
+                Text("Owned").foregroundStyle(.green)
+            } else {
+                actionArea(item)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func actionArea(_ item: StoreItem) -> some View {
+        if let cost = item.coinPrice {
+            Button("\(cost) coins") {
+                // Placeholder until real StoreKit products are added.
+                // Real purchase will go here later.
+                if store.spendCoins(cost) {
+                    owned.insert(item.id)
+                    notEnough = nil
+                } else {
+                    notEnough = item.id
+                }
+            }
+            .buttonStyle(.bordered)
+        } else {
+            Text("Real money")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }
