@@ -36,6 +36,10 @@ final class GameStore {
     func addFriendship(to id: UUID) {
         if let i = state.discovered.firstIndex(where: { $0.id == id }) {
             state.discovered[i].friendship = min(5, state.discovered[i].friendship + 1)
+            // Keep the separate starter copy in sync so the Meadow sees friendship changes.
+            if state.starter?.id == id {
+                state.starter?.friendship = state.discovered[i].friendship
+            }
             save()
         }
     }

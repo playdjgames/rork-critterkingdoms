@@ -310,7 +310,7 @@ struct WorldView: View {
     private var player: some View {
         TimelineView(.animation) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            Group {
+            ZStack {
                 if isSleeping {
                     Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
                         .opacity(0.65)
@@ -327,6 +327,12 @@ struct WorldView: View {
                     Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
                         .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                         .offset(y: sin(t * 1.5) * 1)
+                }
+                if (store.state.starter?.friendship ?? 0) >= 5 {
+                    Circle().fill(Color.pink.opacity(0.6)).frame(width: 8).offset(y: 20)
+                }
+                if (store.state.starter?.friendship ?? 0) >= 3 {
+                    Image(systemName: "sparkle").font(.caption2).offset(x: 16, y: -10)
                 }
             }
             .overlay(alignment: .top) {
