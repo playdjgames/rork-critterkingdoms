@@ -39,6 +39,9 @@ struct StoreView: View {
                             }
                         }
                     }
+                    Text("Specials and coin packs appear after products are created in App Store Connect.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     Section("Special — real money") {
                         ForEach(StoreCatalog.items.filter { $0.category == "Special" }) { item in
                             realMoneyRow(item)
