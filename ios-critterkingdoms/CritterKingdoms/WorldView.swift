@@ -15,6 +15,7 @@ struct WorldView: View {
     @State private var isPlaying = false
     @State private var cameraOffset = CGSize.zero
     @State private var followerPos = CGPoint(x: 160, y: 280)
+    @State private var burst = false
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -96,6 +97,15 @@ struct WorldView: View {
             }
             .offset(cameraOffset)
             }
+            if burst {
+                ForEach(0..<8, id: \.self) { i in
+                    Circle().fill(Color.yellow).frame(width: 6)
+                        .offset(x: cos(Double(i) * .pi / 4) * 30, y: sin(Double(i) * .pi / 4) * 30)
+                        .opacity(burst ? 0 : 1)
+                        .animation(.easeOut(duration: 0.6), value: burst)
+                }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { burst = false } }
+            }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 12) {
                     joystick
@@ -159,7 +169,7 @@ struct WorldView: View {
             store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
             show("Yum! \(starterName) loves snacks")
-            if store.celebrateQuest("feed") { show("Quest complete! +20 coins") }
+            if store.celebrateQuest("feed") { burst = true; show("Quest complete! +20 coins") }
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
@@ -168,7 +178,7 @@ struct WorldView: View {
             store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
             show("Boing! Playtime with \(starterName)")
-            if store.celebrateQuest("play") { show("Quest complete! +20 coins") }
+            if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins") }
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
@@ -197,7 +207,7 @@ struct WorldView: View {
         store.discoverWild()
         store.progressQuest("find")
         show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
-        if store.celebrateQuest("find") { show("Quest complete! +30 coins") }
+        if store.celebrateQuest("find") { burst = true; show("Quest complete! +30 coins") }
     }
 
     private func show(_ message: String) {
