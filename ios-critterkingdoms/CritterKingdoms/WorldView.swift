@@ -106,12 +106,14 @@ struct WorldView: View {
             isSleeping = false
             isPlaying = false
             store.addFriendship(to: store.state.starter?.id ?? UUID())
+            AudioManager.shared.playSFX("yum")
             show("Yum! \(starterName) loves snacks")
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
             isSleeping = false
             store.addFriendship(to: store.state.starter?.id ?? UUID())
+            AudioManager.shared.playSFX("boing")
             show("Boing! Playtime with \(starterName)")
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {

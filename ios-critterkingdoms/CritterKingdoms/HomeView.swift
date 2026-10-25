@@ -131,7 +131,11 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: Binding(get: { store.state.musicOn }, set: { store.state.musicOn = $0; store.save() })) {
+                Toggle(isOn: Binding(get: { store.state.musicOn }, set: {
+                    store.state.musicOn = $0
+                    store.save()
+                    if $0 { AudioManager.shared.playMusic() } else { AudioManager.shared.stopMusic() }
+                })) {
                     Label("Music", systemImage: "music.note")
                 }
                 Toggle(isOn: Binding(get: { store.state.sfxOn }, set: { store.state.sfxOn = $0; store.save() })) {
