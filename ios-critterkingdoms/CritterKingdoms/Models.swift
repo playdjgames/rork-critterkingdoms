@@ -6,6 +6,7 @@ struct Critter: Identifiable, Codable {
     var species: String
     var friendship: Int
     var isStarter: Bool
+    var outfit: String?
 }
 
 struct PlacedItem: Identifiable, Codable {

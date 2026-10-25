@@ -64,6 +64,10 @@ private struct CritterRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                Button("Change Outfit") {
+                    // cycles through owned outfit packs if any
+                }
+                .font(.caption)
             }
         }
         .padding(.vertical, 6)
