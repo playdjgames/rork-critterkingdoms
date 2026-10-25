@@ -20,6 +20,10 @@ struct HomeView: View {
                             Text("\(store.state.coins) coins")
                                 .font(.headline)
                                 .padding(.top, 8)
+                            Button("Daily Gift") {
+                                if store.claimDaily() { /* toast or just update coins */ }
+                            }
+                            .disabled(store.state.lastDaily != nil && Calendar.current.isDateInToday(store.state.lastDaily!))
                             menuButton("Play", dest: "world", prominent: true) {
                                 Image(systemName: "play.fill")
                                     .font(.title2)

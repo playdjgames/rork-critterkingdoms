@@ -52,6 +52,15 @@ final class GameStore {
         return true
     }
 
+    func claimDaily() -> Bool {
+        let today = Calendar.current.startOfDay(for: Date())
+        if let last = state.lastDaily, Calendar.current.isDate(last, inSameDayAs: today) { return false }
+        state.lastDaily = today
+        addCoins(10)
+        save()
+        return true
+    }
+
     func startQuests() {
         if state.quests.isEmpty {
             state.quests = [
