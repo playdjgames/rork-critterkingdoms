@@ -37,6 +37,13 @@ final class GameStore {
         save()
     }
 
+    func spendCoins(_ amount: Int) -> Bool {
+        guard state.coins >= amount else { return false }
+        state.coins -= amount
+        save()
+        return true
+    }
+
     func startQuests() {
         if state.quests.isEmpty {
             state.quests = [

@@ -4,6 +4,19 @@ struct StoreView: View {
     @Environment(GameStore.self) private var store
     @State private var parentUnlocked = false
     @State private var owned: Set<String> = []
+    @State private var notEnough: String?
+
+    // Coin prices used for now instead of the dollar strings.
+    private let coinPrices: [String: Int] = [
+        "critters.dragon": 40,
+        "critters.ocean": 40,
+        "outfits.pirate": 20,
+        "outfits.space": 40,
+        "decor.candy": 20,
+        "habitat.castle": 60,
+        "vehicle.boat": 40,
+        "world.dino": 100
+    ]
 
     var body: some View {
         Group {
@@ -22,15 +35,26 @@ struct StoreView: View {
                                     VStack(alignment: .leading) {
                                         Text(item.name).font(.headline)
                                         Text(item.detail).font(.caption).foregroundStyle(.secondary)
+                                        if notEnough == item.id {
+                                            Text("Not enough coins")
+                                                .font(.caption)
+                                                .foregroundStyle(.red)
+                                        }
                                     }
                                     Spacer()
                                     if owned.contains(item.id) {
                                         Text("Owned").foregroundStyle(.green)
                                     } else {
-                                        Button(item.price) {
+                                        let cost = coinPrices[item.id] ?? 0
+                                        Button("\(cost) coins") {
                                             // Placeholder until real StoreKit products are added.
                                             // Real purchase will go here later.
-                                            owned.insert(item.id)
+                                            if store.spendCoins(cost) {
+                                                owned.insert(item.id)
+                                                notEnough = nil
+                                            } else {
+                                                notEnough = item.id
+                                            }
                                         }
                                         .buttonStyle(.bordered)
                                     }
