@@ -87,7 +87,9 @@ struct StoreView: View {
                 }
                 .buttonStyle(.borderedProminent)
             } else {
-                Text("...")
+                Text("Unavailable")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
