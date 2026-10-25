@@ -17,6 +17,9 @@ struct HomeView: View {
 
                     ScrollView {
                         VStack(spacing: 14) {
+                            Text("\(store.state.coins) coins")
+                                .font(.headline)
+                                .padding(.top, 8)
                             menuButton("Play", dest: "world", prominent: true) {
                                 Image(systemName: "play.fill")
                                     .font(.title2)
@@ -35,6 +38,12 @@ struct HomeView: View {
                             }
                             menuButton("Settings", dest: "settings") {
                                 Image(systemName: "gearshape.fill")
+                                    .font(.title)
+                                    .foregroundStyle(Color(hex: 0x6B7280))
+                                    .frame(width: 52, height: 52)
+                            }
+                            menuButton("Quests", dest: "quests") {
+                                Image(systemName: "list.bullet")
                                     .font(.title)
                                     .foregroundStyle(Color(hex: 0x6B7280))
                                     .frame(width: 52, height: 52)
@@ -61,6 +70,7 @@ struct HomeView: View {
                 else if dest == "book" { CritterBookView() }
                 else if dest == "build" { BuildView() }
                 else if dest == "settings" { SettingsView() }
+                else if dest == "quests" { QuestView() }
             }
         }
         .tint(Theme.leaf)
