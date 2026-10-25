@@ -6,6 +6,7 @@ struct ForestView: View {
     @State private var playerPos = CGPoint(x: 180, y: 400)
     @State private var joy = CGSize.zero
     @State private var found: Set<String> = []
+    private let ticker = Timer.publish(every: 1/60, on: .main, in: .common).autoconnect()
 
     private let critters = [
         ("Moss", CGPoint(x: 0.3, y: 0.3)),
@@ -40,10 +41,10 @@ struct ForestView: View {
                 }
                 Circle().fill(Color.yellow).frame(width: 32).position(playerPos)
                 Circle().fill(Color.white.opacity(0.3)).frame(width: 90)
-                    .gesture(DragGesture().onChanged { joy = $0.translation }.onEnded { _ in joy = .zero })
+                    .gesture(DragGesture().onChanged { joy = CGSize(width: min(max($0.translation.width, -40), 40), height: min(max($0.translation.height, -40), 40)) }.onEnded { _ in joy = .zero })
                     .position(x: 70, y: size.height - 80)
             }
-            .onReceive(Timer.publish(every: 1/60, on: .main, in: .common).autoconnect()) { _ in
+            .onReceive(ticker) { _ in
                 playerPos.x = min(max(20, playerPos.x + joy.width * 0.05), size.width - 20)
                 playerPos.y = min(max(20, playerPos.y + joy.height * 0.05), size.height - 20)
             }

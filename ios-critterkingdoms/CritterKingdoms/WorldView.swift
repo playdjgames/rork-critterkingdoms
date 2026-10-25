@@ -13,7 +13,6 @@ struct WorldView: View {
     @State private var isWalking = false
     @State private var isSleeping = false
     @State private var isPlaying = false
-    @State private var idleTime: Double = 0
     @State private var cameraOffset = CGSize.zero
     @State private var followerPos = CGPoint(x: 160, y: 280)
     @State private var burst = false
@@ -25,7 +24,8 @@ struct WorldView: View {
     @State private var boatX: CGFloat = 0
     @State private var boatY: CGFloat = 0
     @State private var critterTarget = CGPoint(x: 200, y: 300)
-    @State private var critterIdle = 0
+    // Frame counters live in a plain class so ticking them doesn't redraw the whole world 60 times a second.
+    @State private var counters = TickCounters()
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -204,30 +204,32 @@ struct WorldView: View {
             .onReceive(ticker) { _ in
                 if raceActive { raceTime += 1.0/60.0 }
                 // Idle nap: standing still for more than 2 seconds puts the critter to sleep until the player moves.
+                guard size.width > 100, size.height > 100 else { return }
                 if joy == .zero {
-                    idleTime += 1.0/60.0
-                    if idleTime > 2 && !isSleeping {
+                    counters.idleTime += 1.0/60.0
+                    if counters.idleTime > 2 && !isSleeping {
                         isSleeping = true
                         isPlaying = false
                     }
                 } else {
-                    if idleTime > 2 { isSleeping = false }
-                    idleTime = 0
+                    if counters.idleTime > 2 { isSleeping = false }
+                    counters.idleTime = 0
                 }
                 move(in: size)
-                critterIdle += 1
-                if critterIdle > 180 {
+                let walking = joy != .zero
+                if isWalking != walking { isWalking = walking }
+                // Follower wanders to random spots only while the player isn't leading it.
+                guard joy == .zero else { counters.critterIdle = 0; return }
+                counters.critterIdle += 1
+                if counters.critterIdle > 180 {
                     critterTarget = CGPoint(x: CGFloat.random(in: 40...(size.width - 40)), y: CGFloat.random(in: 40...(size.height - 40)))
-                    critterIdle = 0
+                    counters.critterIdle = 0
                 }
                 let cdx = critterTarget.x - followerPos.x
                 let cdy = critterTarget.y - followerPos.y
                 if hypot(cdx, cdy) > 8 {
                     followerPos.x += cdx * 0.02
                     followerPos.y += cdy * 0.02
-                    isWalking = true
-                } else {
-                    isWalking = joy != .zero
                 }
             }
         }
@@ -265,8 +267,6 @@ struct WorldView: View {
             followerPos.x += dx * 0.08
             followerPos.y += dy * 0.08
         }
-        isWalking = joy != .zero
-
         let starterName = store.state.starter?.name ?? "Your critter"
         react("bed", near: point(bedSpot, size), radius: 40, at: p) {
             isSleeping = true
@@ -293,9 +293,9 @@ struct WorldView: View {
         }
         if hypot(p.x - followerPos.x, p.y - followerPos.y) < 30 {
             // critter is close — small hop
-            isPlaying = true
+            if !isPlaying { isPlaying = true }
         } else if !isSleeping && !nearby.contains("ball") {
-            isPlaying = false
+            if isPlaying { isPlaying = false }
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
@@ -397,24 +397,29 @@ struct WorldView: View {
             .background(Color.white.opacity(0.5), in: .capsule)
     }
 
+    /// The player's own critter picture (Ember stays Ember in every pose).
+    private var starterImage: String {
+        Theme.imageName(forSpecies: store.state.starter?.species ?? "Dragon")
+    }
+
     private var player: some View {
         TimelineView(.animation) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             ZStack {
                 if isSleeping {
-                    Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
                         .opacity(0.65)
                         .offset(y: sin(t * 2) * 1)
                 } else if isPlaying {
-                    Image("water_droplet_critter_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
                         .rotationEffect(.degrees(sin(t * 6) * 12))
                         .offset(y: abs(sin(t * 8)) * -6)
                 } else if isWalking {
-                    Image("gray_rock_critter_sprout_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
                         .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                         .offset(y: sin(t * 10) * 3)
                 } else {
-                    Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
                         .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                         .offset(y: sin(t * 1.5) * 1)
                 }
@@ -579,4 +584,10 @@ struct SeededRandom {
         state = state &* 6364136223846793005 &+ 1442695040888963407
         return CGFloat((state >> 33) % 10_000) / 10_000
     }
+}
+
+/// Per-frame counters that shouldn't trigger a redraw when they change.
+final class TickCounters {
+    var idleTime: Double = 0
+    var critterIdle = 0
 }

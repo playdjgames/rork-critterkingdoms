@@ -14,6 +14,7 @@ struct AdventureBuilderView: View {
     @State private var selected = "tree"
     @State private var playing = false
     @State private var player = CGPoint(x: 60, y: 200)
+    private let ticker = Timer.publish(every: 1/30, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack {
@@ -46,7 +47,7 @@ struct AdventureBuilderView: View {
                     saveAdventure()
                 }
             })
-            .onReceive(Timer.publish(every: 1/30, on: .main, in: .common).autoconnect()) { _ in
+            .onReceive(ticker) { _ in
                 guard playing else { return }
                 // simple auto-move right for demo
                 player.x += 2
