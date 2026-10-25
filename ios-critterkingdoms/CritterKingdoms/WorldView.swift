@@ -127,6 +127,7 @@ struct WorldView: View {
             isSleeping = false
             isPlaying = false
             store.addFriendship(to: store.state.starter?.id ?? UUID())
+            store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
             show("Yum! \(starterName) loves snacks")
         }
@@ -134,6 +135,7 @@ struct WorldView: View {
             isPlaying = true
             isSleeping = false
             store.addFriendship(to: store.state.starter?.id ?? UUID())
+            store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
             show("Boing! Playtime with \(starterName)")
         }
@@ -162,6 +164,7 @@ struct WorldView: View {
     private func discover() {
         let already = store.state.discovered.contains { $0.species == "Rock Critter" }
         store.discoverWild()
+        store.progressQuest("find")
         show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
     }
 
