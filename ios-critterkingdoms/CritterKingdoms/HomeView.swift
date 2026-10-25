@@ -48,6 +48,12 @@ struct HomeView: View {
                                     .foregroundStyle(Color(hex: 0x6B7280))
                                     .frame(width: 52, height: 52)
                             }
+                            menuButton("Shop", dest: "shop") {
+                                Image(systemName: "cart.fill")
+                                    .font(.title)
+                                    .foregroundStyle(Color(hex: 0x6B7280))
+                                    .frame(width: 52, height: 52)
+                            }
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 28)
@@ -71,6 +77,7 @@ struct HomeView: View {
                 else if dest == "build" { BuildView() }
                 else if dest == "settings" { SettingsView() }
                 else if dest == "quests" { QuestView() }
+                else if dest == "shop" { StoreView() }
             }
         }
         .tint(Theme.leaf)
