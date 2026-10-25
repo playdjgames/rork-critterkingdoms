@@ -14,6 +14,7 @@ final class GameStore {
         state.starter = c
         state.discovered = [c]
         save()
+        startQuests()
     }
 
     func discoverWild() {
@@ -27,6 +28,33 @@ final class GameStore {
     func addFriendship(to id: UUID) {
         if let i = state.discovered.firstIndex(where: { $0.id == id }) {
             state.discovered[i].friendship = min(5, state.discovered[i].friendship + 1)
+            save()
+        }
+    }
+
+    func addCoins(_ amount: Int) {
+        state.coins += amount
+        save()
+    }
+
+    func startQuests() {
+        if state.quests.isEmpty {
+            state.quests = [
+                Quest(id: "feed", title: "Feed your Critter 3 times", goal: 3, progress: 0, reward: "20 coins"),
+                Quest(id: "play", title: "Play with the ball 3 times", goal: 3, progress: 0, reward: "20 coins"),
+                Quest(id: "find", title: "Find the wild Critter", goal: 1, progress: 0, reward: "30 coins"),
+                Quest(id: "build", title: "Place 2 items", goal: 2, progress: 0, reward: "15 coins")
+            ]
+            save()
+        }
+    }
+
+    func progressQuest(_ id: String) {
+        if let i = state.quests.firstIndex(where: { $0.id == id && $0.progress < $0.goal }) {
+            state.quests[i].progress += 1
+            if state.quests[i].progress >= state.quests[i].goal {
+                addCoins(id == "find" ? 30 : id == "build" ? 15 : 20)
+            }
             save()
         }
     }

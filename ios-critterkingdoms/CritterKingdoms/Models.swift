@@ -44,12 +44,11 @@ extension GameState {
 }
 
 struct Quest: Identifiable, Codable {
-    let id: UUID
+    let id: String
     var title: String
     var goal: Int
     var progress: Int
-    var reward: Int
-    var isComplete: Bool
+    var reward: String
 }
 
 enum ItemKind {
