@@ -183,40 +183,35 @@ struct WorldView: View {
     // MARK: - Pieces
 
     private var joystick: some View {
-        let knob = clampedKnob
-        return ZStack {
+        ZStack {
             Circle()
-                .fill(.ultraThinMaterial)
-                .overlay(Circle().stroke(.white.opacity(0.6), lineWidth: 1.5))
-            ForEach(0..<4, id: \.self) { i in
-                Image(systemName: "chevron.up")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .offset(y: -40)
-                    .rotationEffect(.degrees(Double(i) * 90))
-            }
+                .fill(Color.white.opacity(0.18))
+                .frame(width: 110, height: 110)
+                .shadow(color: .black.opacity(0.12), radius: 4)
             Circle()
-                .fill(.white.opacity(0.9))
-                .frame(width: 46, height: 46)
-                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-                .offset(knob)
+                .fill(Color.white.opacity(0.85))
+                .frame(width: 48, height: 48)
+                .offset(joy)
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
         }
-        .frame(width: 110, height: 110)
-        .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { v in joy = v.translation }
+                .onChanged { v in
+                    let limit: CGFloat = 36
+                    let dx = min(max(v.translation.width, -limit), limit)
+                    let dy = min(max(v.translation.height, -limit), limit)
+                    withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.7)) {
+                        joy = CGSize(width: dx, height: dy)
+                    }
+                }
                 .onEnded { _ in
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { joy = .zero }
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                        joy = .zero
+                    }
                 }
         )
+        .contentShape(Circle())
         .accessibilityLabel("Joystick")
-    }
-
-    private var clampedKnob: CGSize {
-        let len = hypot(joy.width, joy.height)
-        guard len > joyRadius else { return joy }
-        return CGSize(width: joy.width / len * joyRadius, height: joy.height / len * joyRadius)
     }
 
     private func toastView(_ text: String) -> some View {
