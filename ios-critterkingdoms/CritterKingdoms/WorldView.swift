@@ -25,6 +25,7 @@ struct WorldView: View {
     private let foodSpot = CGPoint(x: 0.24, y: 0.40)
     private let ballSpot = CGPoint(x: 0.40, y: 0.33)
     private let wildSpot = CGPoint(x: 0.64, y: 0.40)
+    private let secondWildSpot = CGPoint(x: 0.8, y: 0.65)
 
     private let coinSpots = [CGPoint(x: 0.3, y: 0.55), CGPoint(x: 0.7, y: 0.3), CGPoint(x: 0.5, y: 0.75)]
     @State private var collected: Set<Int> = []
@@ -92,6 +93,9 @@ struct WorldView: View {
                 }
                 // Wild critter and player keep their existing TimelineView animations
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
+                Circle().fill(Color.green).frame(width: 24)
+                    .position(point(secondWildSpot, size))
+                    .allowsHitTesting(false)
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
@@ -182,6 +186,10 @@ struct WorldView: View {
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
+        }
+        react("wild2", near: point(secondWildSpot, size), radius: 50, at: p) {
+            store.discoverSecond()
+            show("Found Pip!")
         }
         for item in store.state.placed where item.kind == ItemKind.toy {
             react("toy-\(item.id)", near: CGPoint(x: item.x, y: item.y), radius: 40, at: p) {

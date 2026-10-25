@@ -25,6 +25,14 @@ final class GameStore {
         }
     }
 
+    func discoverSecond() {
+        let second = Critter(id: UUID(), name: "Pip", species: "Bug Critter", friendship: 0, isStarter: false)
+        if !state.discovered.contains(where: { $0.species == second.species }) {
+            state.discovered.append(second)
+            save()
+        }
+    }
+
     func addFriendship(to id: UUID) {
         if let i = state.discovered.firstIndex(where: { $0.id == id }) {
             state.discovered[i].friendship = min(5, state.discovered[i].friendship + 1)
