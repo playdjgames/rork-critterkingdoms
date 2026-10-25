@@ -84,6 +84,7 @@ struct WorldView: View {
                             .onTapGesture {
                                 collected.insert(i)
                                 store.addCoins(5)
+                                store.progressQuest("coins")
                                 show("Found 5 coins!")
                             }
                     }
@@ -152,7 +153,10 @@ struct WorldView: View {
                 .padding()
             }
             .overlay(alignment: .top) {
-                Button(inForest ? "Back to Meadow" : "Enter Forest") { inForest.toggle() }
+                Button(inForest ? "Back to Meadow" : "Enter Forest") {
+                    if !inForest { store.progressQuest("explore") }
+                    inForest.toggle()
+                }
                     .padding()
             }
             .overlay(alignment: .topLeading) {

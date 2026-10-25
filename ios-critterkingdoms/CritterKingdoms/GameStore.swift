@@ -7,6 +7,7 @@ final class GameStore {
 
     init() {
         state = SaveManager.shared.load()
+        if state.starter != nil { startQuests() }
     }
 
     func selectStarter(name: String, species: String) {
@@ -66,13 +67,18 @@ final class GameStore {
     }
 
     func startQuests() {
-        if state.quests.isEmpty {
-            state.quests = [
-                Quest(id: "feed", title: "Feed your Critter 3 times", goal: 3, progress: 0, reward: "20 coins"),
-                Quest(id: "play", title: "Play with the ball 3 times", goal: 3, progress: 0, reward: "20 coins"),
-                Quest(id: "find", title: "Find the wild Critter", goal: 1, progress: 0, reward: "30 coins"),
-                Quest(id: "build", title: "Place 2 items", goal: 2, progress: 0, reward: "15 coins")
-            ]
+        let all = [
+            Quest(id: "feed", title: "Feed your Critter 3 times", goal: 3, progress: 0, reward: "20 coins"),
+            Quest(id: "play", title: "Play with the ball 3 times", goal: 3, progress: 0, reward: "20 coins"),
+            Quest(id: "find", title: "Find the wild Critter", goal: 1, progress: 0, reward: "30 coins"),
+            Quest(id: "build", title: "Place 2 items", goal: 2, progress: 0, reward: "15 coins"),
+            Quest(id: "coins", title: "Collect 30 coins", goal: 30, progress: 0, reward: "25 coins"),
+            Quest(id: "explore", title: "Visit the forest", goal: 1, progress: 0, reward: "20 coins"),
+        ]
+        // Add any quests this save doesn't have yet, so existing players get new quests too.
+        let missing = all.filter { q in !state.quests.contains(where: { $0.id == q.id }) }
+        if !missing.isEmpty {
+            state.quests.append(contentsOf: missing)
             save()
         }
     }
@@ -81,7 +87,7 @@ final class GameStore {
         if let i = state.quests.firstIndex(where: { $0.id == id && $0.progress < $0.goal }) {
             state.quests[i].progress += 1
             if state.quests[i].progress >= state.quests[i].goal {
-                addCoins(id == "find" ? 30 : id == "build" ? 15 : 20)
+                addCoins(id == "find" ? 30 : id == "build" ? 15 : id == "coins" ? 25 : 20)
             }
             save()
         }
