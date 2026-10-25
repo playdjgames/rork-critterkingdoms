@@ -20,6 +20,7 @@ struct WorldView: View {
     @State private var raceTime = 0.0
     @State private var ownedSimple: Set<String> = []
     @State private var inForest = false
+    @State private var onBoat = false
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -146,6 +147,13 @@ struct WorldView: View {
             .overlay(alignment: .top) {
                 Button(inForest ? "Back to Meadow" : "Enter Forest") { inForest.toggle() }
                     .padding()
+            }
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Button(onBoat ? "Leave Boat" : "Ride Boat") { onBoat.toggle() }
+                        .padding()
+                }
+                .padding(.top, 44)
             }
             .onAppear {
                 if let data = UserDefaults.standard.data(forKey: "ownedItems"),
