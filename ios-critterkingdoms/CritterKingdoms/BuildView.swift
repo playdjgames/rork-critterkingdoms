@@ -54,6 +54,7 @@ struct BuildView: View {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) {
                     store.place(kind: selected, x: v.location.x, y: v.location.y)
                 }
+                store.progressQuest("build")
                 placeTick += 1
             })
             .ignoresSafeArea(edges: .bottom)
