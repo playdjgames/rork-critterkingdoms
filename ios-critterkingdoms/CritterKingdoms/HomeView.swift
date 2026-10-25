@@ -1,0 +1,147 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(GameStore.self) private var store
+    @State private var path = NavigationPath()
+    @State private var wave = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            GeometryReader { geo in
+                let heroHeight = geo.size.height * 0.48
+                ZStack(alignment: .top) {
+                    Theme.cream.ignoresSafeArea()
+
+                    hero(height: heroHeight + geo.safeAreaInsets.top)
+                        .ignoresSafeArea(edges: .top)
+
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            menuButton("Play", dest: "world", prominent: true) {
+                                Image(systemName: "play.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(.white)
+                                    .frame(width: 52, height: 52)
+                                    .background(Color(hex: 0x3A9440), in: .circle)
+                            }
+                            menuButton("My Critters", dest: "book") {
+                                Image("gray_rock_critter_sprout").resizable().scaledToFit().frame(width: 52, height: 52)
+                            }
+                            menuButton("Build", dest: "build") {
+                                Image(systemName: "house.fill")
+                                    .font(.title)
+                                    .foregroundStyle(Theme.berry)
+                                    .frame(width: 52, height: 52)
+                            }
+                            menuButton("Settings", dest: "settings") {
+                                Image(systemName: "gearshape.fill")
+                                    .font(.title)
+                                    .foregroundStyle(Color(hex: 0x6B7280))
+                                    .frame(width: 52, height: 52)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 28)
+                        .padding(.bottom, 24)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
+                                .fill(Theme.cream)
+                                .ignoresSafeArea(edges: .bottom)
+                        )
+                        .padding(.top, heroHeight - 24)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: String.self) { dest in
+                if dest == "world" { WorldView() }
+                else if dest == "book" { CritterBookView() }
+                else if dest == "build" { BuildView() }
+                else if dest == "settings" { SettingsView() }
+            }
+        }
+        .tint(Theme.leaf)
+    }
+
+    private func hero(height: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Image("meadow_castle_river_bridge")
+                .resizable()
+                .scaledToFill()
+                .frame(height: height)
+                .frame(maxWidth: .infinity)
+                .clipped()
+
+            Image(Theme.imageName(forSpecies: store.state.starter?.species ?? "Dragon"))
+                .resizable()
+                .scaledToFit()
+                .frame(height: height * 0.5)
+                .rotationEffect(.degrees(wave ? 3 : -3), anchor: .bottom)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 36)
+                .onAppear {
+                    withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { wave = true }
+                }
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Welcome back,")
+                    .font(.title2.weight(.bold))
+                Text("\(store.state.starter?.name ?? "friend")!")
+                    .font(.system(size: 44, weight: .heavy))
+            }
+            .fontDesign(.rounded)
+            .foregroundStyle(Theme.ink)
+            .shadow(color: .white.opacity(0.7), radius: 6)
+            .padding(.horizontal, 24)
+            .safeAreaPadding(.top)
+            .padding(.top, 12)
+        }
+        .frame(height: height)
+    }
+
+    private func menuButton<Icon: View>(_ title: String, dest: String, prominent: Bool = false, @ViewBuilder icon: () -> Icon) -> some View {
+        Button { path.append(dest) } label: {
+            HStack(spacing: 18) {
+                icon()
+                Text(title)
+                    .font(.title3.weight(.bold))
+                    .fontDesign(.rounded)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.headline)
+                    .opacity(0.6)
+            }
+            .foregroundStyle(prominent ? .white : Theme.ink)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(prominent ? Theme.leaf : Theme.surface, in: .capsule)
+            .shadow(color: .black.opacity(prominent ? 0.15 : 0.06), radius: 8, y: 4)
+        }
+        .buttonStyle(SquishButtonStyle())
+        .sensoryFeedback(.impact(weight: .light), trigger: path.count)
+    }
+}
+
+struct SettingsView: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: Binding(get: { store.state.musicOn }, set: { store.state.musicOn = $0; store.save() })) {
+                    Label("Music", systemImage: "music.note")
+                }
+                Toggle(isOn: Binding(get: { store.state.sfxOn }, set: { store.state.sfxOn = $0; store.save() })) {
+                    Label("Sound Effects", systemImage: "speaker.wave.2.fill")
+                }
+            }
+        }
+        .tint(Theme.leaf)
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream.ignoresSafeArea())
+        .navigationTitle("Settings")
+    }
+}

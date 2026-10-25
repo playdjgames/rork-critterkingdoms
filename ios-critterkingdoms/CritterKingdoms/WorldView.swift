@@ -1,0 +1,335 @@
+import SwiftUI
+import Combine
+
+struct WorldView: View {
+    @Environment(GameStore.self) private var store
+    @State private var playerPos: CGPoint?
+    @State private var joy = CGSize.zero
+    @State private var facingLeft = false
+    @State private var nearby: Set<String> = []
+    @State private var toast: String?
+    @State private var toastID = 0
+    @State private var reactionTick = 0
+
+    private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
+    private let joyRadius: CGFloat = 44
+
+    // Prop anchors as fractions of the world size.
+    private let bedSpot = CGPoint(x: 0.22, y: 0.26)
+    private let foodSpot = CGPoint(x: 0.24, y: 0.40)
+    private let ballSpot = CGPoint(x: 0.40, y: 0.33)
+    private let wildSpot = CGPoint(x: 0.64, y: 0.40)
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = geo.size
+            ZStack {
+                Theme.meadow
+                grassSpeckles(size)
+                river(size)
+                waterfall(size)
+                bridge(size)
+
+                tree(size: 90).position(x: size.width * 0.12, y: size.height * 0.12)
+                tree(size: 70).position(x: size.width * 0.50, y: size.height * 0.10)
+                tree(size: 100).position(x: size.width * 0.10, y: size.height * 0.56)
+                tree(size: 80).position(x: size.width * 0.42, y: size.height * 0.68)
+                tree(size: 76).position(x: size.width * 0.93, y: size.height * 0.48)
+
+                bed.position(point(bedSpot, size))
+                foodBowl.position(point(foodSpot, size))
+                ball.position(point(ballSpot, size))
+
+                wildCritter
+                    .position(point(wildSpot, size))
+                    .onTapGesture { discover() }
+
+                player
+                    .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 12) {
+                    joystick
+                    if let toast {
+                        toastView(toast)
+                            .id(toastID)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    }
+                }
+                .padding(.leading, 20)
+                .padding(.bottom, 12)
+            }
+            .onAppear {
+                if playerPos == nil {
+                    playerPos = CGPoint(x: size.width * 0.38, y: size.height * 0.5)
+                }
+            }
+            .onReceive(ticker) { _ in
+                move(in: size)
+            }
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .navigationTitle("Meadow")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .sensoryFeedback(.success, trigger: reactionTick)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: toastID)
+    }
+
+    // MARK: - Movement
+
+    private func move(in size: CGSize) {
+        guard joy != .zero, var p = playerPos else { return }
+        let speed: CGFloat = 0.09
+        p.x = min(max(24, p.x + joy.width * speed), size.width - 24)
+        p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+        if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
+        playerPos = p
+
+        let starterName = store.state.starter?.name ?? "Your critter"
+        react("bed", near: point(bedSpot, size), radius: 40, at: p) {
+            show("\(starterName) curls up for a cozy nap")
+        }
+        react("food", near: point(foodSpot, size), radius: 40, at: p) {
+            store.addFriendship(to: store.state.starter?.id ?? UUID())
+            show("Yum! \(starterName) loves snacks")
+        }
+        react("ball", near: point(ballSpot, size), radius: 40, at: p) {
+            store.addFriendship(to: store.state.starter?.id ?? UUID())
+            show("Boing! Playtime with \(starterName)")
+        }
+        react("wild", near: point(wildSpot, size), radius: 50, at: p) {
+            discover()
+        }
+    }
+
+    /// Fires `action` once each time the player enters the radius.
+    private func react(_ key: String, near target: CGPoint, radius: CGFloat, at p: CGPoint, action: () -> Void) {
+        let inside = hypot(p.x - target.x, p.y - target.y) < radius
+        if inside && !nearby.contains(key) {
+            nearby.insert(key)
+            action()
+        } else if !inside && nearby.contains(key) {
+            nearby.remove(key)
+        }
+    }
+
+    private func discover() {
+        let already = store.state.discovered.contains { $0.species == "Rock Critter" }
+        store.discoverWild()
+        show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
+    }
+
+    private func show(_ message: String) {
+        toast = message
+        toastID += 1
+        reactionTick += 1
+        let id = toastID
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            if toastID == id { toast = nil }
+        }
+    }
+
+    private func point(_ f: CGPoint, _ size: CGSize) -> CGPoint {
+        CGPoint(x: f.x * size.width, y: f.y * size.height)
+    }
+
+    // MARK: - Pieces
+
+    private var joystick: some View {
+        let knob = clampedKnob
+        return ZStack {
+            Circle()
+                .fill(.ultraThinMaterial)
+                .overlay(Circle().stroke(.white.opacity(0.6), lineWidth: 1.5))
+            ForEach(0..<4, id: \.self) { i in
+                Image(systemName: "chevron.up")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .offset(y: -40)
+                    .rotationEffect(.degrees(Double(i) * 90))
+            }
+            Circle()
+                .fill(.white.opacity(0.9))
+                .frame(width: 46, height: 46)
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                .offset(knob)
+        }
+        .frame(width: 110, height: 110)
+        .contentShape(Circle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in joy = v.translation }
+                .onEnded { _ in
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { joy = .zero }
+                }
+        )
+        .accessibilityLabel("Joystick")
+    }
+
+    private var clampedKnob: CGSize {
+        let len = hypot(joy.width, joy.height)
+        guard len > joyRadius else { return joy }
+        return CGSize(width: joy.width / len * joyRadius, height: joy.height / len * joyRadius)
+    }
+
+    private func toastView(_ text: String) -> some View {
+        Label(text, systemImage: "pawprint.fill")
+            .font(.subheadline.weight(.semibold))
+            .fontDesign(.rounded)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(.ultraThinMaterial, in: .capsule)
+            .background(Color.white.opacity(0.5), in: .capsule)
+    }
+
+    private var player: some View {
+        Image(Theme.imageName(forSpecies: store.state.starter?.species ?? "Dragon"))
+            .resizable()
+            .scaledToFit()
+            .frame(width: 64, height: 64)
+            .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+            .background(alignment: .bottom) {
+                Ellipse().fill(.black.opacity(0.15)).frame(width: 40, height: 10).offset(y: 4)
+            }
+    }
+
+    private var wildCritter: some View {
+        Image("gray_rock_critter_sprout")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 54, height: 54)
+            .background(alignment: .bottom) {
+                Ellipse().fill(.black.opacity(0.15)).frame(width: 36, height: 9).offset(y: 3)
+            }
+            .overlay(alignment: .top) {
+                HStack(spacing: 6) {
+                    Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(-25))
+                    Capsule().fill(Theme.sun).frame(width: 4, height: 12)
+                    Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(25))
+                }
+                .offset(y: -14)
+            }
+            .contentShape(Rectangle())
+            .accessibilityLabel("Wild critter Pebble")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private var bed: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10).fill(Theme.bark).frame(width: 64, height: 46)
+            RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0xF6D58E)).frame(width: 54, height: 36)
+            RoundedRectangle(cornerRadius: 6).fill(.white).frame(width: 30, height: 12).offset(y: -9)
+        }
+        .shadow(color: .black.opacity(0.12), radius: 2, y: 3)
+    }
+
+    private var foodBowl: some View {
+        ZStack {
+            Ellipse().fill(Theme.berry).frame(width: 40, height: 26)
+            Ellipse().fill(Color(hex: 0x7A4A22)).frame(width: 30, height: 14).offset(y: -3)
+        }
+        .shadow(color: .black.opacity(0.12), radius: 2, y: 3)
+    }
+
+    private var ball: some View {
+        ZStack {
+            Circle().fill(Theme.river)
+            Rectangle().fill(.white).frame(width: 30, height: 7).rotationEffect(.degrees(-30))
+        }
+        .frame(width: 30, height: 30)
+        .clipShape(Circle())
+        .shadow(color: .black.opacity(0.15), radius: 2, y: 3)
+    }
+
+    private func tree(size: CGFloat) -> some View {
+        ZStack {
+            Ellipse().fill(.black.opacity(0.12)).frame(width: size * 0.9, height: size * 0.3).offset(y: size * 0.45)
+            RoundedRectangle(cornerRadius: 4).fill(Theme.bark).frame(width: size * 0.18, height: size * 0.4).offset(y: size * 0.3)
+            Circle().fill(Color(hex: 0x3E8E41)).frame(width: size * 0.8).offset(x: -size * 0.15, y: size * 0.02)
+            Circle().fill(Color(hex: 0x3E8E41)).frame(width: size * 0.75).offset(x: size * 0.17, y: size * 0.04)
+            Circle().fill(Theme.leaf).frame(width: size * 0.7).offset(y: -size * 0.14)
+            Circle().fill(Color(hex: 0x6CC070)).frame(width: size * 0.25).offset(x: -size * 0.1, y: -size * 0.24)
+        }
+        .frame(width: size, height: size)
+        .allowsHitTesting(false)
+    }
+
+    private func river(_ size: CGSize) -> some View {
+        Path { p in
+            let w = size.width, h = size.height
+            p.move(to: CGPoint(x: w * 0.80, y: 0))
+            p.addCurve(to: CGPoint(x: w * 0.72, y: h * 0.55),
+                       control1: CGPoint(x: w * 0.92, y: h * 0.2),
+                       control2: CGPoint(x: w * 0.6, y: h * 0.38))
+            p.addCurve(to: CGPoint(x: w * 0.66, y: h),
+                       control1: CGPoint(x: w * 0.84, y: h * 0.72),
+                       control2: CGPoint(x: w * 0.56, y: h * 0.85))
+        }
+        .stroke(Theme.river, style: StrokeStyle(lineWidth: 64, lineCap: .round))
+        .overlay {
+            Path { p in
+                let w = size.width, h = size.height
+                p.move(to: CGPoint(x: w * 0.80, y: 0))
+                p.addCurve(to: CGPoint(x: w * 0.72, y: h * 0.55),
+                           control1: CGPoint(x: w * 0.92, y: h * 0.2),
+                           control2: CGPoint(x: w * 0.6, y: h * 0.38))
+                p.addCurve(to: CGPoint(x: w * 0.66, y: h),
+                           control1: CGPoint(x: w * 0.84, y: h * 0.72),
+                           control2: CGPoint(x: w * 0.56, y: h * 0.85))
+            }
+            .stroke(Color(hex: 0x7DB4FF).opacity(0.6), style: StrokeStyle(lineWidth: 6, lineCap: .round, dash: [18, 30]))
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func waterfall(_ size: CGSize) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x9A9A9A)).frame(width: 120, height: 70)
+            RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x7FD8F0)).frame(width: 44, height: 70)
+            Ellipse().fill(.white.opacity(0.9)).frame(width: 70, height: 20).offset(y: 36)
+        }
+        .position(x: size.width * 0.80, y: size.height * 0.09)
+        .allowsHitTesting(false)
+    }
+
+    private func bridge(_ size: CGSize) -> some View {
+        HStack(spacing: 2) {
+            ForEach(0..<5, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 2).fill(Color(hex: 0xB07A45)).frame(width: 18, height: 56)
+            }
+        }
+        .rotationEffect(.degrees(-10))
+        .position(x: size.width * 0.70, y: size.height * 0.66)
+        .shadow(color: .black.opacity(0.15), radius: 2, y: 3)
+        .allowsHitTesting(false)
+    }
+
+    private func grassSpeckles(_ size: CGSize) -> some View {
+        Canvas { ctx, s in
+            var rng = SeededRandom(seed: 7)
+            for _ in 0..<70 {
+                let x = rng.next() * s.width, y = rng.next() * s.height
+                let isFlower = rng.next() > 0.8
+                let r: CGFloat = isFlower ? 4 : 3
+                let rect = CGRect(x: x, y: y, width: r * 2, height: r * 2)
+                ctx.fill(Path(ellipseIn: rect), with: .color(isFlower ? .white : Color(hex: 0x7FBF55)))
+                if isFlower {
+                    ctx.fill(Path(ellipseIn: rect.insetBy(dx: 2.5, dy: 2.5)), with: .color(Theme.sun))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct SeededRandom {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> CGFloat {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return CGFloat((state >> 33) % 10_000) / 10_000
+    }
+}

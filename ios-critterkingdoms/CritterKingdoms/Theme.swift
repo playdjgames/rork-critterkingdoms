@@ -1,0 +1,42 @@
+import SwiftUI
+
+enum Theme {
+    static let cream = Color(hex: 0xFFF6E5)
+    static let surface = Color.white
+    static let leaf = Color(hex: 0x4CAF50)
+    static let meadow = Color(hex: 0x9BD06E)
+    static let meadowLight = Color(hex: 0xCDE8B0)
+    static let river = Color(hex: 0x3B82F6)
+    static let berry = Color(hex: 0xE8505B)
+    static let sun = Color(hex: 0xFFC93C)
+    static let ink = Color(hex: 0x2B2A33)
+    static let bark = Color(hex: 0x8B5A2B)
+
+    static func imageName(forSpecies species: String) -> String {
+        switch species {
+        case "Dragon": return "baby_dragon_sticker"
+        case "Water": return "water_droplet_critter"
+        case "Forest": return "leafy_bulb_critter"
+        default: return "gray_rock_critter_sprout"
+        }
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}
+
+/// Chunky press feedback used by the big rounded buttons.
+struct SquishButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
