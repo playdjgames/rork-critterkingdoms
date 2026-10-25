@@ -31,6 +31,15 @@ final class GameStore {
         }
     }
 
+    func unlocks(for id: UUID) -> [String] {
+        guard let c = state.discovered.first(where: { $0.id == id }) else { return [] }
+        var list: [String] = []
+        if c.friendship >= 1 { list.append("Happy bounce") }
+        if c.friendship >= 3 { list.append("Sparkle emote") }
+        if c.friendship >= 5 { list.append("Heart trail") }
+        return list
+    }
+
     func place(kind: String, x: Double, y: Double) {
         state.placed.append(PlacedItem(id: UUID(), kind: kind, x: x, y: y))
         save()

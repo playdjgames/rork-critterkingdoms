@@ -26,6 +26,7 @@ struct CritterBookView: View {
 }
 
 private struct CritterRow: View {
+    @Environment(GameStore.self) private var store
     let critter: Critter
 
     var body: some View {
@@ -56,6 +57,11 @@ private struct CritterRow: View {
                     FriendshipBar(value: critter.friendship)
                     Text("\(critter.friendship) / 5")
                         .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                if !store.unlocks(for: critter.id).isEmpty {
+                    Text(store.unlocks(for: critter.id).joined(separator: ", "))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
