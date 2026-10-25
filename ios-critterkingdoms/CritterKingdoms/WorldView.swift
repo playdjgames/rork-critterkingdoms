@@ -383,7 +383,11 @@ struct WorldView: View {
             }
             .overlay(alignment: .top) {
                 if store.state.starter?.outfit == "hat" {
-                    Image(systemName: "crown.fill").font(.caption).offset(y: -8)
+                    Image(systemName: "crown.fill").font(.caption).foregroundStyle(.yellow).offset(y: -8)
+                } else if store.state.starter?.outfit == "pirate" {
+                    Image(systemName: "eye.fill").font(.caption2).offset(y: -4)
+                } else if store.state.starter?.outfit == "space" {
+                    Image(systemName: "circle.circle").font(.caption).offset(y: -6)
                 }
             }
         }
