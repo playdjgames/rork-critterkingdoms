@@ -122,10 +122,12 @@ struct WorldView: View {
                     .position(point(secondWildSpot, size))
                     .allowsHitTesting(false)
                 if onBoat {
-                    RoundedRectangle(cornerRadius: 6).fill(Color.blue)
-                        .frame(width: 56, height: 18)
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(hex: 0x5D4037))
+                        .frame(width: 54, height: 18)
+                        .overlay(RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0x8D6E63)).frame(width: 20, height: 8).offset(y: -6))
                         .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
-                        .offset(y: 22)
+                        .offset(y: 16)
                         .allowsHitTesting(false)
                 }
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
@@ -205,8 +207,14 @@ struct WorldView: View {
     private func move(in size: CGSize) {
         guard joy != .zero, var p = playerPos else { return }
         let speed: CGFloat = onBoat ? 0.045 * 1.6 : 0.045
-        p.x = min(max(24, p.x + joy.width * speed), size.width - 24)
-        p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+        if onBoat {
+            // On the boat: stay inside the river's x range.
+            p.x = min(max(size.width * 0.6, p.x + joy.width * speed), size.width * 0.85)
+            p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+        } else {
+            p.x = min(max(24, p.x + joy.width * speed), size.width - 24)
+            p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+        }
         p = CGPoint(x: p.x * 0.85 + (playerPos?.x ?? p.x) * 0.15, y: p.y * 0.85 + (playerPos?.y ?? p.y) * 0.15)
         if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
         playerPos = p
