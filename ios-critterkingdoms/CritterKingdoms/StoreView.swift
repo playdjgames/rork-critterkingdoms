@@ -1,10 +1,11 @@
 import SwiftUI
+import StoreKit
 
 struct StoreView: View {
     @Environment(GameStore.self) private var store
+    @State private var manager = PurchaseManager.shared
     @State private var parentUnlocked = false
     @State private var owned: Set<String> = []
-    @State private var notEnough: String?
 
     var body: some View {
         Group {
@@ -16,11 +17,36 @@ struct StoreView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
                 List {
-                    ForEach(["Simple", "Special", "Coins"], id: \.self) { cat in
-                        Section(cat) {
-                            ForEach(StoreCatalog.items.filter { $0.category == cat }) { item in
-                                row(item)
+                    Section("Simple — use coins") {
+                        ForEach(StoreCatalog.items.filter { $0.category == "Simple" }) { item in
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(item.name).font(.headline)
+                                    Text(item.detail).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if owned.contains(item.id) {
+                                    Text("Owned").foregroundStyle(.green)
+                                } else {
+                                    Button("\(item.coinPrice ?? 0) coins") {
+                                        if store.spendCoins(item.coinPrice ?? 0) {
+                                            owned.insert(item.id)
+                                        }
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .disabled(store.state.coins < (item.coinPrice ?? 0))
+                                }
                             }
+                        }
+                    }
+                    Section("Special — real money") {
+                        ForEach(StoreCatalog.items.filter { $0.category == "Special" }) { item in
+                            realMoneyRow(item)
+                        }
+                    }
+                    Section("Coin Packages — real money") {
+                        ForEach(StoreCatalog.items.filter { $0.category == "Coins" }) { item in
+                            realMoneyRow(item)
                         }
                     }
                 }
@@ -40,45 +66,29 @@ struct StoreView: View {
         }
     }
 
-    @ViewBuilder
-    private func row(_ item: StoreItem) -> some View {
+    private func realMoneyRow(_ item: StoreItem) -> some View {
         HStack {
             VStack(alignment: .leading) {
                 Text(item.name).font(.headline)
                 Text(item.detail).font(.caption).foregroundStyle(.secondary)
-                if notEnough == item.id {
-                    Text("Not enough coins")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
             }
             Spacer()
-            if owned.contains(item.id) {
+            if manager.purchased.contains(item.id) {
                 Text("Owned").foregroundStyle(.green)
-            } else {
-                actionArea(item)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func actionArea(_ item: StoreItem) -> some View {
-        if let cost = item.coinPrice {
-            Button("\(cost) coins") {
-                // Placeholder until real StoreKit products are added.
-                // Real purchase will go here later.
-                if store.spendCoins(cost) {
-                    owned.insert(item.id)
-                    notEnough = nil
-                } else {
-                    notEnough = item.id
+            } else if let product = manager.products.first(where: { $0.id == item.id }) {
+                Button(product.displayPrice) {
+                    Task {
+                        // Only grant coins when the purchase actually succeeds (not on cancel).
+                        if await manager.buy(item.id) {
+                            let amount = manager.coinsFor(item.id)
+                            if amount > 0 { store.addCoins(amount) }
+                        }
+                    }
                 }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Text("...")
             }
-            .buttonStyle(.bordered)
-        } else {
-            Text("Real money")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 }
