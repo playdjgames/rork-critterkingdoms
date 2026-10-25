@@ -111,6 +111,13 @@ struct WorldView: View {
                 Circle().fill(Color.green).frame(width: 24)
                     .position(point(secondWildSpot, size))
                     .allowsHitTesting(false)
+                if onBoat {
+                    RoundedRectangle(cornerRadius: 6).fill(Color.blue)
+                        .frame(width: 56, height: 18)
+                        .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                        .offset(y: 22)
+                        .allowsHitTesting(false)
+                }
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
@@ -163,6 +170,9 @@ struct WorldView: View {
                 if playerPos == nil {
                     playerPos = CGPoint(x: size.width * 0.38, y: size.height * 0.5)
                 }
+                if store.state.musicOn {
+                    AudioManager.shared.playMusic()
+                }
             }
             .onReceive(ticker) { _ in
                 if raceActive { raceTime += 1.0/60.0 }
@@ -181,7 +191,7 @@ struct WorldView: View {
 
     private func move(in size: CGSize) {
         guard joy != .zero, var p = playerPos else { return }
-        let speed: CGFloat = 0.045
+        let speed: CGFloat = onBoat ? 0.045 * 1.6 : 0.045
         p.x = min(max(24, p.x + joy.width * speed), size.width - 24)
         p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
         p = CGPoint(x: p.x * 0.85 + (playerPos?.x ?? p.x) * 0.15, y: p.y * 0.85 + (playerPos?.y ?? p.y) * 0.15)

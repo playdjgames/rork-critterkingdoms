@@ -7,6 +7,8 @@ final class AudioManager {
     private var sfx: AVAudioPlayer?
 
     func playMusic() {
+        // Respect the Music toggle saved in UserDefaults (via SaveManager).
+        guard SaveManager.shared.load().musicOn else { return }
         // Missing, empty, or unreadable file: silently do nothing.
         guard let url = Bundle.main.url(forResource: "meadow", withExtension: "mp3"),
               let player = try? AVAudioPlayer(contentsOf: url) else { return }
@@ -20,6 +22,8 @@ final class AudioManager {
     func stopMusic() { music?.stop() }
 
     func playSFX(_ name: String) {
+        // Respect the Sound Effects toggle saved in UserDefaults (via SaveManager).
+        guard SaveManager.shared.load().sfxOn else { return }
         // Missing, empty, or unreadable file: silently do nothing.
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
               let player = try? AVAudioPlayer(contentsOf: url) else { return }
