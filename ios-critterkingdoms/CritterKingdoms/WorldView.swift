@@ -159,6 +159,7 @@ struct WorldView: View {
             store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
             show("Yum! \(starterName) loves snacks")
+            if store.celebrateQuest("feed") { show("Quest complete! +20 coins") }
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
@@ -167,6 +168,7 @@ struct WorldView: View {
             store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
             show("Boing! Playtime with \(starterName)")
+            if store.celebrateQuest("play") { show("Quest complete! +20 coins") }
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
@@ -195,6 +197,7 @@ struct WorldView: View {
         store.discoverWild()
         store.progressQuest("find")
         show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
+        if store.celebrateQuest("find") { show("Quest complete! +30 coins") }
     }
 
     private func show(_ message: String) {

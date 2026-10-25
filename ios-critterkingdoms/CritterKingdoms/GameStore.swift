@@ -59,6 +59,11 @@ final class GameStore {
         }
     }
 
+    func celebrateQuest(_ id: String) -> Bool {
+        guard let q = state.quests.first(where: { $0.id == id }) else { return false }
+        return q.progress >= q.goal
+    }
+
     func unlocks(for id: UUID) -> [String] {
         guard let c = state.discovered.first(where: { $0.id == id }) else { return [] }
         var list: [String] = []

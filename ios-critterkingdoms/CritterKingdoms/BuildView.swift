@@ -4,6 +4,7 @@ struct BuildView: View {
     @Environment(GameStore.self) private var store
     @State private var selected = ItemKind.tree
     @State private var placeTick = 0
+    @State private var questToast: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,15 +56,40 @@ struct BuildView: View {
                     store.place(kind: selected, x: v.location.x, y: v.location.y)
                 }
                 store.progressQuest("build")
+                if store.celebrateQuest("build") { show("Quest complete! +15 coins") }
                 placeTick += 1
             })
             .ignoresSafeArea(edges: .bottom)
+            .overlay(alignment: .top) {
+                if let questToast {
+                    Label(questToast, systemImage: "star.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .fontDesign(.rounded)
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: .capsule)
+                        .background(Color.white.opacity(0.5), in: .capsule)
+                        .padding(.top, 12)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: questToast)
         }
         .background(Theme.cream.ignoresSafeArea())
         .navigationTitle("Build")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.impact(weight: .light), trigger: placeTick)
         .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    private func show(_ message: String) {
+        questToast = message
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            if questToast == message { questToast = nil }
+        }
     }
 
     private func tool<Art: View>(_ kind: String, _ title: String, @ViewBuilder art: () -> Art) -> some View {
