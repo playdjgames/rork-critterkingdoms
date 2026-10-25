@@ -19,6 +19,7 @@ struct WorldView: View {
     @State private var raceActive = false
     @State private var raceTime = 0.0
     @State private var ownedSimple: Set<String> = []
+    @State private var inForest = false
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -27,7 +28,9 @@ struct WorldView: View {
     private let bedSpot = CGPoint(x: 0.22, y: 0.26)
     private let foodSpot = CGPoint(x: 0.24, y: 0.40)
     private let ballSpot = CGPoint(x: 0.40, y: 0.33)
-    private let wildSpot = CGPoint(x: 0.64, y: 0.40)
+    private var wildSpot: CGPoint {
+        inForest ? CGPoint(x: 0.3, y: 0.4) : CGPoint(x: 0.64, y: 0.40)
+    }
     private let secondWildSpot = CGPoint(x: 0.8, y: 0.65)
 
     private let coinSpots = [CGPoint(x: 0.3, y: 0.55), CGPoint(x: 0.7, y: 0.3), CGPoint(x: 0.5, y: 0.75)]
@@ -39,7 +42,7 @@ struct WorldView: View {
             ZStack {
             Group {
                 // Ground with subtle texture
-                LinearGradient(colors: [Theme.grassLight, Theme.grassDark], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: inForest ? [Color(hex: 0x2E7D32), Color(hex: 0x1B5E20)] : [Theme.grassLight, Theme.grassDark], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 // Soft grass speckles (seeded per index so they stay put between frames)
                 ForEach(0..<40, id: \.self) { i in
@@ -139,6 +142,10 @@ struct WorldView: View {
                     raceTime = 0
                 }
                 .padding()
+            }
+            .overlay(alignment: .top) {
+                Button(inForest ? "Back to Meadow" : "Enter Forest") { inForest.toggle() }
+                    .padding()
             }
             .onAppear {
                 if let data = UserDefaults.standard.data(forKey: "ownedItems"),
