@@ -70,6 +70,9 @@ struct HomeView: View {
                                     .foregroundStyle(Color(hex: 0x6B7280))
                                     .frame(width: 52, height: 52)
                             }
+                            menuButton("Forest", dest: "forest") {
+                                Image(systemName: "tree.fill").font(.title).foregroundStyle(Color(hex: 0x2E7D32)).frame(width: 52, height: 52)
+                            }
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 28)
@@ -96,6 +99,7 @@ struct HomeView: View {
                 else if dest == "shop" { StoreView() }
                 else if dest == "inventory" { InventoryView() }
                 else if dest == "habitat" { HabitatView() }
+                else if dest == "forest" { ForestView() }
             }
         }
         .tint(Theme.leaf)
