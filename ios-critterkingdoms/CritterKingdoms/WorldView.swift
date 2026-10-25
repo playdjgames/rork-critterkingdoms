@@ -83,9 +83,9 @@ struct WorldView: View {
                             .position(point(coinSpots[i], size))
                             .onTapGesture {
                                 collected.insert(i)
-                                store.addCoins(5)
+                                store.addCoins(1)
                                 store.progressQuest("coins")
-                                show("Found 5 coins!")
+                                show("Found a coin!")
                             }
                     }
                 }
