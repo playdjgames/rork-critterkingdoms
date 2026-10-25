@@ -12,7 +12,7 @@ struct StoreView: View {
             if !parentUnlocked {
                 ParentGateView(unlocked: $parentUnlocked)
             } else {
-                Text("Parent purchases only. No pressure. Optional content.")
+                Text("Simple items use coins you earn. Specials and coin packs use real money.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
