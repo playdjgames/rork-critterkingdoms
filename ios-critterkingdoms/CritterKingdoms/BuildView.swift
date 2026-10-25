@@ -43,7 +43,7 @@ struct BuildView: View {
                 .allowsHitTesting(false)
 
                 ForEach(store.state.placed) { item in
-                    BuildItemArt(kind: item.kind, size: 52)
+                    PlacedItemIcon(kind: item.kind)
                         .position(x: item.x, y: item.y)
                         .transition(.scale.combined(with: .opacity))
                 }
@@ -86,6 +86,27 @@ struct BuildView: View {
         .padding(.vertical, 8)
         .background(selected ? Theme.meadowLight.opacity(0.7) : .clear, in: .rect(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? Theme.leaf : .clear, lineWidth: 2))
+    }
+}
+
+/// Icon for a placed item, shared by the Build canvas and the Meadow world.
+struct PlacedItemIcon: View {
+    let kind: String
+
+    var body: some View {
+        Group {
+            switch kind {
+            case ItemKind.tree:
+                Image(systemName: "tree.fill").font(.title).foregroundStyle(.green)
+            case ItemKind.rock:
+                Image(systemName: "mountain.2.fill").font(.title).foregroundStyle(.gray)
+            case ItemKind.toy:
+                Image(systemName: "figure.play").font(.title).foregroundStyle(.purple)
+            default:
+                Circle().fill(.gray).frame(width: 30)
+            }
+        }
+        .frame(width: 36, height: 36)
     }
 }
 

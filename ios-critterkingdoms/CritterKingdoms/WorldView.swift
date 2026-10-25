@@ -43,6 +43,12 @@ struct WorldView: View {
                 foodBowl.position(point(foodSpot, size))
                 ball.position(point(ballSpot, size))
 
+                ForEach(store.state.placed) { item in
+                    PlacedItemIcon(kind: item.kind)
+                        .position(x: item.x, y: item.y)
+                        .allowsHitTesting(false)
+                }
+
                 wildCritter
                     .position(point(wildSpot, size))
                     .onTapGesture { discover() }
@@ -110,6 +116,12 @@ struct WorldView: View {
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
+        }
+        for item in store.state.placed where item.kind == ItemKind.toy {
+            react("toy-\(item.id)", near: CGPoint(x: item.x, y: item.y), radius: 40, at: p) {
+                store.addFriendship(to: store.state.starter?.id ?? UUID())
+                show("Playing with the toy!")
+            }
         }
     }
 
