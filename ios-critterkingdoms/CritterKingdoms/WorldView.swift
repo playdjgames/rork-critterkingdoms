@@ -210,20 +210,26 @@ struct WorldView: View {
     }
 
     private var player: some View {
-        Group {
-            if isSleeping {
-                Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48).opacity(0.7)
-            } else if isPlaying {
-                Image("water_droplet_critter_small").resizable().scaledToFit().frame(width: 48, height: 48)
-                    .rotationEffect(.degrees(isPlaying ? 15 : 0))
-                    .animation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true), value: isPlaying)
-            } else if isWalking {
-                Image("gray_rock_critter_sprout_small").resizable().scaledToFit().frame(width: 48, height: 48)
-                    .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
-                    .offset(y: sin(Date().timeIntervalSinceReferenceDate * 8) * 2)
-            } else {
-                Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
-                    .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+        TimelineView(.animation) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            Group {
+                if isSleeping {
+                    Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                        .opacity(0.65)
+                        .offset(y: sin(t * 2) * 1)
+                } else if isPlaying {
+                    Image("water_droplet_critter_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                        .rotationEffect(.degrees(sin(t * 6) * 12))
+                        .offset(y: abs(sin(t * 8)) * -6)
+                } else if isWalking {
+                    Image("gray_rock_critter_sprout_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                        .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                        .offset(y: sin(t * 10) * 3)
+                } else {
+                    Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
+                        .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                        .offset(y: sin(t * 1.5) * 1)
+                }
             }
         }
     }
