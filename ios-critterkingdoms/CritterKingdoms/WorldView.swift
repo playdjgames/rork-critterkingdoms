@@ -235,21 +235,25 @@ struct WorldView: View {
     }
 
     private var wildCritter: some View {
-        Image("gray_rock_critter_sprout_small")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 54, height: 54)
-            .background(alignment: .bottom) {
-                Ellipse().fill(.black.opacity(0.15)).frame(width: 36, height: 9).offset(y: 3)
-            }
-            .overlay(alignment: .top) {
-                HStack(spacing: 6) {
-                    Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(-25))
-                    Capsule().fill(Theme.sun).frame(width: 4, height: 12)
-                    Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(25))
+        TimelineView(.animation) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            Image("gray_rock_critter_sprout_small")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 54, height: 54)
+                .background(alignment: .bottom) {
+                    Ellipse().fill(.black.opacity(0.15)).frame(width: 36, height: 9).offset(y: 3)
                 }
-                .offset(y: -14)
-            }
+                .overlay(alignment: .top) {
+                    HStack(spacing: 6) {
+                        Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(-25))
+                        Capsule().fill(Theme.sun).frame(width: 4, height: 12)
+                        Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(25))
+                    }
+                    .offset(y: -14)
+                }
+                .offset(y: sin(t * 2) * 2)
+        }
             .contentShape(Rectangle())
             .accessibilityLabel("Wild critter Pebble")
             .accessibilityAddTraits(.isButton)
