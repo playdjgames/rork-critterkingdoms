@@ -19,10 +19,10 @@ enum Theme {
 
     static func imageName(forSpecies species: String) -> String {
         switch species {
-        case "Dragon": return "baby_dragon_sticker"
-        case "Water": return "water_droplet_critter"
-        case "Forest": return "leafy_bulb_critter"
-        default: return "gray_rock_critter_sprout"
+        case "Dragon": return "baby_dragon_sticker_small"
+        case "Water": return "water_droplet_critter_small"
+        case "Forest": return "leafy_bulb_critter_small"
+        default: return "gray_rock_critter_sprout_small"
         }
     }
 }
