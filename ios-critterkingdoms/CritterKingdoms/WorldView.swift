@@ -23,6 +23,9 @@ struct WorldView: View {
     private let ballSpot = CGPoint(x: 0.40, y: 0.33)
     private let wildSpot = CGPoint(x: 0.64, y: 0.40)
 
+    private let coinSpots = [CGPoint(x: 0.3, y: 0.55), CGPoint(x: 0.7, y: 0.3), CGPoint(x: 0.5, y: 0.75)]
+    @State private var collected: Set<Int> = []
+
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
@@ -62,6 +65,17 @@ struct WorldView: View {
                     .position(x: size.width * spot.0, y: size.height * spot.1)
                 }
                 .allowsHitTesting(false)
+                ForEach(coinSpots.indices, id: \.self) { i in
+                    if !collected.contains(i) {
+                        Circle().fill(Color.yellow).frame(width: 18)
+                            .position(point(coinSpots[i], size))
+                            .onTapGesture {
+                                collected.insert(i)
+                                store.addCoins(5)
+                                show("Found 5 coins!")
+                            }
+                    }
+                }
                 // Objects with soft shadows
                 bed.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(bedSpot, size))
                 foodBowl.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(foodSpot, size))
