@@ -16,6 +16,8 @@ struct WorldView: View {
     @State private var cameraOffset = CGSize.zero
     @State private var followerPos = CGPoint(x: 160, y: 280)
     @State private var burst = false
+    @State private var raceActive = false
+    @State private var raceTime = 0.0
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -122,12 +124,20 @@ struct WorldView: View {
                 .padding(.leading, 20)
                 .padding(.bottom, 12)
             }
+            .overlay(alignment: .topTrailing) {
+                Button(raceActive ? "Racing..." : "Race") {
+                    raceActive = true
+                    raceTime = 0
+                }
+                .padding()
+            }
             .onAppear {
                 if playerPos == nil {
                     playerPos = CGPoint(x: size.width * 0.38, y: size.height * 0.5)
                 }
             }
             .onReceive(ticker) { _ in
+                if raceActive { raceTime += 1.0/60.0 }
                 move(in: size)
             }
         }
@@ -186,6 +196,12 @@ struct WorldView: View {
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
+        }
+        // Race finish: checked directly so it works even if already standing near the wild Critter.
+        if raceActive && hypot(p.x - point(wildSpot, size).x, p.y - point(wildSpot, size).y) < 50 {
+            raceActive = false
+            show("Finished in \(Int(raceTime))s")
+            if raceTime < 8 { store.addCoins(10) }
         }
         react("wild2", near: point(secondWildSpot, size), radius: 50, at: p) {
             store.discoverSecond()
