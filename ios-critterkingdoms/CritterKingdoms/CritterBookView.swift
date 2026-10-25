@@ -65,7 +65,18 @@ private struct CritterRow: View {
                         .foregroundStyle(.secondary)
                 }
                 Button("Change Outfit") {
-                    // cycles through owned outfit packs if any
+                    let options = ["none", "hat", "pirate", "space"]
+                    let current = critter.outfit ?? "none"
+                    let nextIndex = ((options.firstIndex(of: current) ?? 0) + 1) % options.count
+                    let next = options[nextIndex]
+                    if let i = store.state.discovered.firstIndex(where: { $0.id == critter.id }) {
+                        store.state.discovered[i].outfit = next == "none" ? nil : next
+                        // Keep the separate starter copy in sync so the Meadow sees the outfit.
+                        if store.state.starter?.id == critter.id {
+                            store.state.starter?.outfit = next == "none" ? nil : next
+                        }
+                        store.save()
+                    }
                 }
                 .font(.caption)
             }

@@ -316,6 +316,11 @@ struct WorldView: View {
                         .offset(y: sin(t * 1.5) * 1)
                 }
             }
+            .overlay(alignment: .top) {
+                if store.state.starter?.outfit == "hat" {
+                    Image(systemName: "crown.fill").font(.caption).offset(y: -8)
+                }
+            }
         }
     }
 
