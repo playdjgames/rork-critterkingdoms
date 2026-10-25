@@ -13,6 +13,7 @@ struct WorldView: View {
     @State private var isWalking = false
     @State private var isSleeping = false
     @State private var isPlaying = false
+    @State private var idleTime: Double = 0
     @State private var cameraOffset = CGSize.zero
     @State private var followerPos = CGPoint(x: 160, y: 280)
     @State private var burst = false
@@ -197,6 +198,17 @@ struct WorldView: View {
             }
             .onReceive(ticker) { _ in
                 if raceActive { raceTime += 1.0/60.0 }
+                // Idle nap: standing still for more than 2 seconds puts the critter to sleep until the player moves.
+                if joy == .zero {
+                    idleTime += 1.0/60.0
+                    if idleTime > 2 && !isSleeping {
+                        isSleeping = true
+                        isPlaying = false
+                    }
+                } else {
+                    if idleTime > 2 { isSleeping = false }
+                    idleTime = 0
+                }
                 move(in: size)
             }
         }
@@ -258,6 +270,12 @@ struct WorldView: View {
             AudioManager.shared.playSFX("boing")
             show("Boing! Playtime with \(starterName)")
             if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
+        }
+        if hypot(p.x - followerPos.x, p.y - followerPos.y) < 30 {
+            // critter is close — small hop
+            isPlaying = true
+        } else if !isSleeping && !nearby.contains("ball") {
+            isPlaying = false
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
