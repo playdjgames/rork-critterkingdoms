@@ -22,6 +22,8 @@ struct WorldView: View {
     @State private var ownedSimple: Set<String> = []
     @State private var inForest = false
     @State private var onBoat = false
+    @State private var boatX: CGFloat = 0
+    @State private var boatY: CGFloat = 0
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -129,13 +131,8 @@ struct WorldView: View {
                     .position(point(secondWildSpot, size))
                     .allowsHitTesting(false)
                 if onBoat {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color(hex: 0x5D4037))
-                        .frame(width: 54, height: 18)
-                        .overlay(RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0x8D6E63)).frame(width: 20, height: 8).offset(y: -6))
-                        .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
-                        .offset(y: 16)
-                        .allowsHitTesting(false)
+                    RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x5D4037)).frame(width: 60, height: 22)
+                        .position(x: boatX, y: boatY + 14)
                 }
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
@@ -179,7 +176,13 @@ struct WorldView: View {
             }
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Button(onBoat ? "Leave Boat" : "Ride Boat") { onBoat.toggle() }
+                    Button(onBoat ? "Leave Boat" : "Ride Boat") {
+                        onBoat.toggle()
+                        if onBoat {
+                            boatX = playerPos?.x ?? 200
+                            boatY = playerPos?.y ?? 300
+                        }
+                    }
                         .padding()
                 }
                 .padding(.top, 44)
@@ -224,18 +227,19 @@ struct WorldView: View {
 
     private func move(in size: CGSize) {
         guard joy != .zero, var p = playerPos else { return }
-        let speed: CGFloat = onBoat ? 0.045 * 1.6 : 0.045
         if onBoat {
-            // On the boat: stay inside the river's x range.
-            p.x = min(max(size.width * 0.6, p.x + joy.width * speed), size.width * 0.85)
-            p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+            boatX = min(max(size.width * 0.62, boatX + joy.width * 0.04), size.width * 0.82)
+            boatY = min(max(40, boatY + joy.height * 0.04), size.height - 40)
+            playerPos = CGPoint(x: boatX, y: boatY)
+            p = CGPoint(x: boatX, y: boatY)
         } else {
+            let speed: CGFloat = 0.045
             p.x = min(max(24, p.x + joy.width * speed), size.width - 24)
             p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
+            p = CGPoint(x: p.x * 0.85 + (playerPos?.x ?? p.x) * 0.15, y: p.y * 0.85 + (playerPos?.y ?? p.y) * 0.15)
+            playerPos = p
         }
-        p = CGPoint(x: p.x * 0.85 + (playerPos?.x ?? p.x) * 0.15, y: p.y * 0.85 + (playerPos?.y ?? p.y) * 0.15)
         if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
-        playerPos = p
         let target = CGSize(width: (size.width / 2) - p.x, height: (size.height / 2) - p.y)
         cameraOffset = CGSize(width: cameraOffset.width * 0.9 + target.width * 0.1, height: cameraOffset.height * 0.9 + target.height * 0.1)
         let dx = p.x - followerPos.x
