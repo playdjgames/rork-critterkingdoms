@@ -212,24 +212,24 @@ struct WorldView: View {
     private var player: some View {
         Group {
             if isSleeping {
-                Image("baby_dragon_sticker").resizable().scaledToFit().frame(width: 48, height: 48).opacity(0.7)
+                Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48).opacity(0.7)
             } else if isPlaying {
-                Image("water_droplet_critter").resizable().scaledToFit().frame(width: 48, height: 48)
+                Image("water_droplet_critter_small").resizable().scaledToFit().frame(width: 48, height: 48)
                     .rotationEffect(.degrees(isPlaying ? 15 : 0))
                     .animation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true), value: isPlaying)
             } else if isWalking {
-                Image("gray_rock_critter_sprout").resizable().scaledToFit().frame(width: 48, height: 48)
+                Image("gray_rock_critter_sprout_small").resizable().scaledToFit().frame(width: 48, height: 48)
                     .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                     .offset(y: sin(Date().timeIntervalSinceReferenceDate * 8) * 2)
             } else {
-                Image("baby_dragon_sticker").resizable().scaledToFit().frame(width: 48, height: 48)
+                Image("baby_dragon_sticker_small").resizable().scaledToFit().frame(width: 48, height: 48)
                     .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
             }
         }
     }
 
     private var wildCritter: some View {
-        Image("gray_rock_critter_sprout")
+        Image("gray_rock_critter_sprout_small")
             .resizable()
             .scaledToFit()
             .frame(width: 54, height: 54)

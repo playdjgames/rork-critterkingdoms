@@ -25,7 +25,7 @@ struct HomeView: View {
                                     .background(Color(hex: 0x3A9440), in: .circle)
                             }
                             menuButton("My Critters", dest: "book") {
-                                Image("gray_rock_critter_sprout").resizable().scaledToFit().frame(width: 52, height: 52)
+                                Image("gray_rock_critter_sprout_small").resizable().scaledToFit().frame(width: 52, height: 52)
                             }
                             menuButton("Build", dest: "build") {
                                 Image(systemName: "house.fill")
@@ -68,7 +68,7 @@ struct HomeView: View {
 
     private func hero(height: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            Image("meadow_castle_river_bridge")
+            Image("meadow_castle_river_bridge_small")
                 .resizable()
                 .scaledToFill()
                 .frame(height: height)
