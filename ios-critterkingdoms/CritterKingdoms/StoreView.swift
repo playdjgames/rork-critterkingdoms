@@ -10,6 +10,10 @@ struct StoreView: View {
             if !parentUnlocked {
                 ParentGateView(unlocked: $parentUnlocked)
             } else {
+                Text("Parent purchases only. No pressure. Optional content.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
                 List {
                     ForEach(["Critters", "Outfits", "Decor", "Habitats", "Vehicles", "Worlds"], id: \.self) { cat in
                         Section(cat) {
@@ -23,8 +27,12 @@ struct StoreView: View {
                                     if owned.contains(item.id) {
                                         Text("Owned").foregroundStyle(.green)
                                     } else {
-                                        Button(item.price) { owned.insert(item.id) }
-                                            .buttonStyle(.bordered)
+                                        Button(item.price) {
+                                            // Placeholder until real StoreKit products are added.
+                                            // Real purchase will go here later.
+                                            owned.insert(item.id)
+                                        }
+                                        .buttonStyle(.bordered)
                                     }
                                 }
                             }
