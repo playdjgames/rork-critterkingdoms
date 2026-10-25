@@ -10,6 +10,9 @@ struct WorldView: View {
     @State private var toast: String?
     @State private var toastID = 0
     @State private var reactionTick = 0
+    @State private var isWalking = false
+    @State private var isSleeping = false
+    @State private var isPlaying = false
 
     private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let joyRadius: CGFloat = 44
@@ -85,16 +88,23 @@ struct WorldView: View {
         p.y = min(max(24, p.y + joy.height * speed), size.height - 24)
         if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
         playerPos = p
+        isWalking = joy != .zero
 
         let starterName = store.state.starter?.name ?? "Your critter"
         react("bed", near: point(bedSpot, size), radius: 40, at: p) {
+            isSleeping = true
+            isPlaying = false
             show("\(starterName) curls up for a cozy nap")
         }
         react("food", near: point(foodSpot, size), radius: 40, at: p) {
+            isSleeping = false
+            isPlaying = false
             store.addFriendship(to: store.state.starter?.id ?? UUID())
             show("Yum! \(starterName) loves snacks")
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
+            isPlaying = true
+            isSleeping = false
             store.addFriendship(to: store.state.starter?.id ?? UUID())
             show("Boing! Playtime with \(starterName)")
         }
@@ -186,14 +196,22 @@ struct WorldView: View {
     }
 
     private var player: some View {
-        Image(Theme.imageName(forSpecies: store.state.starter?.species ?? "Dragon"))
-            .resizable()
-            .scaledToFit()
-            .frame(width: 64, height: 64)
-            .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
-            .background(alignment: .bottom) {
-                Ellipse().fill(.black.opacity(0.15)).frame(width: 40, height: 10).offset(y: 4)
+        Group {
+            if isSleeping {
+                Image("baby_dragon_sticker").resizable().scaledToFit().frame(width: 48, height: 48).opacity(0.7)
+            } else if isPlaying {
+                Image("water_droplet_critter").resizable().scaledToFit().frame(width: 48, height: 48)
+                    .rotationEffect(.degrees(isPlaying ? 15 : 0))
+                    .animation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true), value: isPlaying)
+            } else if isWalking {
+                Image("gray_rock_critter_sprout").resizable().scaledToFit().frame(width: 48, height: 48)
+                    .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                    .offset(y: sin(Date().timeIntervalSinceReferenceDate * 8) * 2)
+            } else {
+                Image("baby_dragon_sticker").resizable().scaledToFit().frame(width: 48, height: 48)
+                    .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
             }
+        }
     }
 
     private var wildCritter: some View {
