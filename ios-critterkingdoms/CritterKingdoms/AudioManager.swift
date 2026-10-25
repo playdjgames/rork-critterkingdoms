@@ -7,19 +7,24 @@ final class AudioManager {
     private var sfx: AVAudioPlayer?
 
     func playMusic() {
-        guard let url = Bundle.main.url(forResource: "meadow", withExtension: "mp3") else { return }
-        music = try? AVAudioPlayer(contentsOf: url)
-        music?.numberOfLoops = -1
-        music?.volume = 0.3
-        music?.play()
+        // Missing, empty, or unreadable file: silently do nothing.
+        guard let url = Bundle.main.url(forResource: "meadow", withExtension: "mp3"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        music?.stop()
+        player.numberOfLoops = -1
+        player.volume = 0.3
+        player.play()
+        music = player
     }
 
     func stopMusic() { music?.stop() }
 
     func playSFX(_ name: String) {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return }
-        sfx = try? AVAudioPlayer(contentsOf: url)
-        sfx?.volume = 0.6
-        sfx?.play()
+        // Missing, empty, or unreadable file: silently do nothing.
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        player.volume = 0.6
+        player.play()
+        sfx = player
     }
 }
