@@ -27,4 +27,8 @@ final class AudioManager {
         player.play()
         sfx = player
     }
+
+    func playQuestComplete() {
+        playSFX("boing")
+    }
 }

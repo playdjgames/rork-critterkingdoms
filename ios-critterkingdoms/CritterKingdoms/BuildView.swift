@@ -56,7 +56,7 @@ struct BuildView: View {
                     store.place(kind: selected, x: v.location.x, y: v.location.y)
                 }
                 store.progressQuest("build")
-                if store.celebrateQuest("build") { show("Quest complete! +15 coins") }
+                if store.celebrateQuest("build") { show("Quest complete! +15 coins"); AudioManager.shared.playQuestComplete() }
                 placeTick += 1
             })
             .ignoresSafeArea(edges: .bottom)

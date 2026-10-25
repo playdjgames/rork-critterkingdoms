@@ -96,7 +96,6 @@ struct WorldView: View {
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
             .offset(cameraOffset)
-            }
             if burst {
                 ForEach(0..<8, id: \.self) { i in
                     Circle().fill(Color.yellow).frame(width: 6)
@@ -105,6 +104,7 @@ struct WorldView: View {
                         .animation(.easeOut(duration: 0.6), value: burst)
                 }
                 .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { burst = false } }
+            }
             }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -169,7 +169,7 @@ struct WorldView: View {
             store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
             show("Yum! \(starterName) loves snacks")
-            if store.celebrateQuest("feed") { burst = true; show("Quest complete! +20 coins") }
+            if store.celebrateQuest("feed") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
@@ -178,7 +178,7 @@ struct WorldView: View {
             store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
             show("Boing! Playtime with \(starterName)")
-            if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins") }
+            if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
         }
         react("wild", near: point(wildSpot, size), radius: 50, at: p) {
             discover()
@@ -207,7 +207,7 @@ struct WorldView: View {
         store.discoverWild()
         store.progressQuest("find")
         show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
-        if store.celebrateQuest("find") { burst = true; show("Quest complete! +30 coins") }
+        if store.celebrateQuest("find") { burst = true; show("Quest complete! +30 coins"); AudioManager.shared.playQuestComplete() }
     }
 
     private func show(_ message: String) {
