@@ -48,7 +48,7 @@ struct WorldView: View {
             ZStack {
             Group {
                 // Ground with subtle texture
-                LinearGradient(colors: inForest ? [Color(hex: 0x2E7D32), Color(hex: 0x1B5E20)] : [Theme.grassLight, Theme.grassDark], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: inForest ? [Color(hex: 0x2E7D32), Color(hex: 0x1B5E20)] : [Color(hex: 0x6B9B37), Color(hex: 0x4A7C23)], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 // Soft grass speckles (seeded per index so they stay put between frames)
                 ForEach(0..<40, id: \.self) { i in
@@ -70,13 +70,17 @@ struct WorldView: View {
                                control1: CGPoint(x: size.width * 0.78, y: size.height * 0.3),
                                control2: CGPoint(x: size.width * 0.62, y: size.height * 0.7))
                 }
-                .stroke(LinearGradient(colors: [Theme.waterLight, Theme.waterDark], startPoint: .top, endPoint: .bottom), lineWidth: 36)
+                .stroke(LinearGradient(colors: [Color(hex: 0x4A90A4), Color(hex: 0x2E6B7A)], startPoint: .top, endPoint: .bottom), lineWidth: 36)
                 .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
                 .allowsHitTesting(false)
                 // Trees with trunks and layered canopy
                 ForEach([(0.15, 0.18), (0.48, 0.14), (0.12, 0.58), (0.42, 0.72), (0.88, 0.52)], id: \.0) { spot in
                     VStack(spacing: 0) {
-                        Circle().fill(Color(hex: 0x2E7D32)).frame(width: 54, height: 54)
+                        ZStack {
+                            Circle().fill(Color(hex: 0x3D6B1E)).frame(width: 64, height: 50).offset(y: 6)
+                            Circle().fill(Color(hex: 0x5A8F2A)).frame(width: 58, height: 48)
+                            Circle().fill(Color(hex: 0x7CB342).opacity(0.4)).frame(width: 20, height: 14).offset(x: -8, y: -10)
+                        }
                         Rectangle().fill(Theme.trunk).frame(width: 8, height: 14)
                     }
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
@@ -139,6 +143,7 @@ struct WorldView: View {
                 player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
+            .scaleEffect(1.6, anchor: .center)
             .offset(cameraOffset)
             if burst {
                 ForEach(0..<8, id: \.self) { i in
@@ -258,7 +263,9 @@ struct WorldView: View {
             playerPos = p
         }
         if joy.width < -2 { facingLeft = true } else if joy.width > 2 { facingLeft = false }
-        let target = CGSize(width: (size.width / 2) - p.x, height: (size.height / 2) - p.y)
+        // Zoomed camera: the world is scaled 1.6x around the screen center, so the offset is scaled too.
+        let zoom: CGFloat = 1.6
+        let target = CGSize(width: ((size.width / 2) - p.x) * zoom, height: ((size.height / 2) - p.y) * zoom)
         cameraOffset = CGSize(width: cameraOffset.width * 0.9 + target.width * 0.1, height: cameraOffset.height * 0.9 + target.height * 0.1)
         let dx = p.x - followerPos.x
         let dy = p.y - followerPos.y
