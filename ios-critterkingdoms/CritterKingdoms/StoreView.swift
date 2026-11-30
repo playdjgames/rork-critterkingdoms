@@ -4,7 +4,7 @@ import StoreKit
 struct StoreView: View {
     @Environment(GameStore.self) private var store
     @State private var manager = PurchaseManager.shared
-    @State private var parentUnlocked = false
+    @State private var parentUnlocked = UserDefaults.standard.bool(forKey: "parentUnlockedThisSession")
     @State private var owned: Set<String> = []
     @State private var purchaseToast: String?
 

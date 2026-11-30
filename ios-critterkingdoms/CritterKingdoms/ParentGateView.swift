@@ -18,6 +18,7 @@ struct ParentGateView: View {
             if wrong { Text("Try again").foregroundStyle(.red) }
             Button("Unlock") {
                 if Int(answer) == a + b {
+                    UserDefaults.standard.set(true, forKey: "parentUnlockedThisSession")
                     unlocked = true
                 } else {
                     wrong = true

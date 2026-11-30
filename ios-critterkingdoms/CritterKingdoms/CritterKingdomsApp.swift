@@ -8,6 +8,8 @@ struct CritterKingdomsApp: App {
     init() {
         CrashReporter.install()
         _crashReport = State(initialValue: CrashReporter.takeLastReport())
+        // Fresh launch: the parent gate asks its math question again.
+        UserDefaults.standard.removeObject(forKey: "parentUnlockedThisSession")
     }
 
     var body: some Scene {
