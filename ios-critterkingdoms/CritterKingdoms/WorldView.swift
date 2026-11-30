@@ -345,7 +345,9 @@ struct WorldView: View {
         react("food", near: point(foodSpot, size), radius: 40, at: p) {
             isSleeping = false
             isPlaying = false
-            store.addFriendship(to: store.state.starter?.id ?? UUID())
+            if let id = store.state.starter?.id {
+                store.addFriendship(to: id)
+            }
             store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
             celebrateFeed()
@@ -356,7 +358,9 @@ struct WorldView: View {
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
             isSleeping = false
-            store.addFriendship(to: store.state.starter?.id ?? UUID())
+            if let id = store.state.starter?.id {
+                store.addFriendship(to: id)
+            }
             store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
             bounceBall()
@@ -369,7 +373,9 @@ struct WorldView: View {
             react("ball2", near: point(extraBallSpot, size), radius: 40, at: p) {
                 isPlaying = true
                 isSleeping = false
-                store.addFriendship(to: store.state.starter?.id ?? UUID())
+                if let id = store.state.starter?.id {
+                    store.addFriendship(to: id)
+                }
                 store.progressQuest("play")
                 AudioManager.shared.playSFX("boing")
                 bounceBall()
@@ -398,7 +404,9 @@ struct WorldView: View {
         }
         for item in store.state.placed where item.kind == ItemKind.toy {
             react("toy-\(item.id)", near: CGPoint(x: item.x, y: item.y), radius: 40, at: p) {
-                store.addFriendship(to: store.state.starter?.id ?? UUID())
+                if let id = store.state.starter?.id {
+                    store.addFriendship(to: id)
+                }
                 show("Playing with the toy!")
             }
         }
