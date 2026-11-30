@@ -20,6 +20,7 @@ struct HomeView: View {
                             Text("\(store.state.coins) coins")
                                 .font(.headline)
                                 .padding(.top, 8)
+                            nextQuestCard
                             Button("Daily Gift") {
                                 if store.claimDaily() { /* toast or just update coins */ }
                             }
@@ -107,6 +108,54 @@ struct HomeView: View {
             }
         }
         .tint(Theme.leaf)
+    }
+
+    // MARK: - Next quest card
+
+    /// The first quest that isn't finished yet — always tells the kid exactly what to do next.
+    private var nextQuest: Quest? {
+        store.state.quests.first(where: { $0.progress < $0.goal })
+    }
+
+    /// Where each quest is done: the meadow covers feed/play/find/coins, explore is in the forest.
+    private func questDestination(_ id: String) -> String {
+        switch id {
+        case "build": return "build"
+        case "explore": return "forest"
+        default: return "world"
+        }
+    }
+
+    private var nextQuestCard: some View {
+        VStack(spacing: 10) {
+            if let q = nextQuest {
+                Text(q.title)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                ProgressView(value: Double(q.progress), total: Double(q.goal))
+                    .tint(Theme.leaf)
+                Text("\(q.progress)/\(q.goal)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("Go do it") {
+                    path.append(questDestination(q.id))
+                }
+                .font(.title3.weight(.bold))
+                .buttonStyle(.borderedProminent)
+            } else {
+                Text("All quests finished! You are a great friend.")
+                    .font(.headline)
+                    .foregroundStyle(Theme.leaf)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(16)
+        .background(Theme.meadowLight, in: .rect(cornerRadius: 18))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Theme.leaf, lineWidth: 2)
+        )
     }
 
     private func hero(height: CGFloat) -> some View {
