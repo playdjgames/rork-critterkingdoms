@@ -4,6 +4,8 @@ struct HomeView: View {
     @Environment(GameStore.self) private var store
     @State private var path = NavigationPath()
     @State private var wave = false
+    @State private var dailyMessage: String? = nil
+    @State private var dailyTask: Task<Void, Never>? = nil
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -22,9 +24,20 @@ struct HomeView: View {
                                 .padding(.top, 8)
                             nextQuestCard
                             Button("Daily Gift") {
-                                if store.claimDaily() { /* toast or just update coins */ }
+                                if store.claimDaily() {
+                                    dailyMessage = "You got 10 coins!"
+                                } else {
+                                    dailyMessage = "Already claimed today"
+                                }
+                                clearDailyMessageLater()
                             }
                             .disabled(store.state.lastDaily != nil && Calendar.current.isDateInToday(store.state.lastDaily!))
+                            if let dailyMessage {
+                                Text(dailyMessage)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Theme.leaf)
+                                    .padding(.top, 4)
+                            }
                             menuButton("Play", dest: "world", prominent: true) {
                                 Image(systemName: "play.fill")
                                     .font(.title2)
@@ -101,6 +114,16 @@ struct HomeView: View {
             }
         }
         .tint(Theme.leaf)
+    }
+
+    /// Clears the daily gift message after 2.5 seconds; a newer tap cancels the older timer.
+    private func clearDailyMessageLater() {
+        dailyTask?.cancel()
+        dailyTask = Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            dailyMessage = nil
+        }
     }
 
     // MARK: - Next quest card
