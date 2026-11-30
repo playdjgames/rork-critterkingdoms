@@ -177,11 +177,20 @@ struct WorldView: View {
                     RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x5D4037)).frame(width: 60, height: 22)
                         .position(x: boatX, y: boatY + 14)
                 }
-                player
-                    .scaleEffect(feedScale)
-                    .offset(y: bounceY)
-                    .opacity(isSleeping ? 0.6 : 1)
-                    .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                ZStack {
+                    player
+                        .scaleEffect(feedScale)
+                        .offset(y: bounceY)
+                        .opacity(isSleeping ? 0.6 : 1)
+                    if crumbsActive {
+                        feedCrumbs
+                            .offset(y: -20)
+                    }
+                    if zzzActive {
+                        zzzView
+                    }
+                }
+                .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
                 if ownedSimple.contains("simple.critter") {
                     Image("gray_rock_critter_sprout_small")
                         .resizable().scaledToFit().frame(width: 44, height: 44)
@@ -476,7 +485,6 @@ struct WorldView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             withAnimation(.easeInOut(duration: 0.2)) { feedScale = 1.0 }
         }
-        crumbsTick += 1
         crumbsActive = true
         crumbsRise = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { crumbsRise = true }
@@ -530,7 +538,6 @@ struct WorldView: View {
             }
         }
         .animation(.easeOut(duration: 0.8), value: crumbsRise)
-        .id(crumbsTick)
     }
 
     private var zzzView: some View {
@@ -540,7 +547,6 @@ struct WorldView: View {
             .offset(x: 18, y: zzzRise ? -34 : -6)
             .opacity(zzzActive && !zzzRise ? 1 : 0)
             .animation(.easeOut(duration: 1.2), value: zzzRise)
-            .id(zzzTick)
     }
 
     private func show(_ message: String) {
@@ -665,8 +671,6 @@ struct WorldView: View {
                 if ownedSimple.contains("simple.hat") {
                     Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
                 }
-                feedCrumbs.offset(y: -20)
-                zzzView
             }
         }
     }
