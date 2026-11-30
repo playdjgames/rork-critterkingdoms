@@ -7,7 +7,21 @@ final class GameStore {
 
     init() {
         state = SaveManager.shared.load()
+        migrateOldOwnedItems()
         if state.starter != nil { startQuests() }
+    }
+
+    /// One-time migration: old saves kept owned shop items in a separate
+    /// "ownedItems" UserDefaults key. Pull them into the game state so
+    /// nothing a kid already bought disappears.
+    private func migrateOldOwnedItems() {
+        guard state.ownedItemIDs.isEmpty,
+              let data = UserDefaults.standard.data(forKey: "ownedItems"),
+              let old = try? JSONDecoder().decode(Set<String>.self, from: data),
+              !old.isEmpty else { return }
+        state.ownedItemIDs = old
+        UserDefaults.standard.removeObject(forKey: "ownedItems")
+        save()
     }
 
     func selectStarter(name: String, species: String) {
@@ -55,6 +69,15 @@ final class GameStore {
         state.coins -= amount
         save()
         return true
+    }
+
+    func ownItem(_ id: String) {
+        state.ownedItemIDs.insert(id)
+        save()
+    }
+
+    func owns(_ id: String) -> Bool {
+        state.ownedItemIDs.contains(id)
     }
 
     func claimDaily() -> Bool {

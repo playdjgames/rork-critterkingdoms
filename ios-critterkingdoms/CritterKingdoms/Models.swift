@@ -25,12 +25,13 @@ struct GameState: Codable {
     var coins: Int
     var quests: [Quest]
     var lastDaily: Date?
+    var ownedItemIDs: Set<String> = []
 }
 
 // Keeps older saves (without coins/quests) loading instead of resetting progress.
 extension GameState {
     private enum CodingKeys: String, CodingKey {
-        case starter, discovered, placed, musicOn, sfxOn, coins, quests, lastDaily
+        case starter, discovered, placed, musicOn, sfxOn, coins, quests, lastDaily, ownedItemIDs
     }
 
     init(from decoder: Decoder) throws {
@@ -43,6 +44,7 @@ extension GameState {
         coins = try c.decodeIfPresent(Int.self, forKey: .coins) ?? 0
         quests = try c.decodeIfPresent([Quest].self, forKey: .quests) ?? []
         lastDaily = try c.decodeIfPresent(Date.self, forKey: .lastDaily)
+        ownedItemIDs = try c.decodeIfPresent(Set<String>.self, forKey: .ownedItemIDs) ?? []
     }
 }
 

@@ -540,10 +540,7 @@ struct WorldView: View {
     }
 
     private func loadOwned() {
-        if let data = UserDefaults.standard.data(forKey: "ownedItems"),
-           let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
-            ownedSimple = set
-        }
+        ownedSimple = store.state.ownedItemIDs
     }
 
     /// The owned Common Critter trails the player, a little slower, 30 points to the right.

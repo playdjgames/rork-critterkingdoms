@@ -32,9 +32,8 @@ struct StoreView: View {
                                 } else {
                                     Button("\(item.coinPrice ?? 0) coins") {
                                         if store.spendCoins(item.coinPrice ?? 0) {
-                                            owned.insert(item.id)
-                                            // Make the purchase stick at once: save the game state too.
-                                            store.save()
+                                            store.ownItem(item.id)
+                                            owned = store.state.ownedItemIDs
                                             showGotIt()
                                         }
                                     }
@@ -63,15 +62,7 @@ struct StoreView: View {
             }
         }
         .onAppear {
-            if let data = UserDefaults.standard.data(forKey: "ownedItems"),
-               let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
-                owned = set
-            }
-        }
-        .onChange(of: owned) { _, new in
-            if let data = try? JSONEncoder().encode(new) {
-                UserDefaults.standard.set(data, forKey: "ownedItems")
-            }
+            owned = store.state.ownedItemIDs
         }
         .overlay {
             if let purchaseToast {

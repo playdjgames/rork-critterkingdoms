@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct InventoryView: View {
+    @Environment(GameStore.self) private var store
     @State private var owned: Set<String> = []
 
     private var ownedItems: [StoreItem] {
@@ -36,10 +37,7 @@ struct InventoryView: View {
         }
         .navigationTitle("Inventory")
         .onAppear {
-            if let data = UserDefaults.standard.data(forKey: "ownedItems"),
-               let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
-                owned = set
-            }
+            owned = store.state.ownedItemIDs
         }
     }
 
