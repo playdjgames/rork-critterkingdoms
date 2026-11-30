@@ -626,14 +626,14 @@ struct WorldView: View {
                 if (store.state.starter?.friendship ?? 0) >= 3 {
                     Image(systemName: "sparkle").font(.caption2).offset(x: 16, y: -10)
                 }
-                if store.state.starter?.outfit == "hat" {
+                if store.state.discovered.first(where: { $0.isStarter })?.outfit == "hat" {
                     Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
                 }
-                if store.state.starter?.outfit == "pirate" {
+                if store.state.discovered.first(where: { $0.isStarter })?.outfit == "pirate" {
                     Image(systemName: "eye.fill").offset(y: -8)
                     Image(systemName: "flag.fill").font(.caption2).offset(x: 18, y: -16)
                 }
-                if store.state.starter?.outfit == "space" {
+                if store.state.discovered.first(where: { $0.isStarter })?.outfit == "space" {
                     Circle().stroke(Color.cyan, lineWidth: 2).frame(width: 36, height: 36)
                     Image(systemName: "sparkle").font(.caption2).offset(x: 14, y: -14)
                 }

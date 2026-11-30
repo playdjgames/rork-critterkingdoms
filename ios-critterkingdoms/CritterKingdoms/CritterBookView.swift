@@ -75,6 +75,8 @@ private struct CritterRow: View {
                         if store.state.starter?.id == critter.id {
                             store.state.starter?.outfit = next == "none" ? nil : next
                         }
+                        // Force the starter copy to be identical to the discovered entry.
+                        store.state.starter = store.state.discovered.first(where: { $0.isStarter })
                         store.save()
                     }
                 }
