@@ -18,6 +18,7 @@ struct WorldView: View {
     @State private var burst = false
     @State private var raceActive = false
     @State private var raceTime = 0.0
+    @State private var ignoreWildUntil: Date? = nil
     @State private var ownedSimple: Set<String> = []
     @State private var inForest = false
     @State private var onBoat = false
@@ -405,6 +406,9 @@ struct WorldView: View {
         // Race finish: checked directly so it works even if already standing near the wild Critter.
         if raceActive && hypot(p.x - point(wildSpot, size).x, p.y - point(wildSpot, size).y) < 50 {
             raceActive = false
+            // Ignore the wild discovery reaction for a moment so the finish toast isn't overwritten.
+            nearby.insert("wild")
+            ignoreWildUntil = Date().addingTimeInterval(1.5)
             if raceTime < 10 {
                 store.addCoins(10)
                 show("Finished in \(Int(raceTime)) seconds +10 coins")
@@ -440,6 +444,7 @@ struct WorldView: View {
     }
 
     private func discover() {
+        if let until = ignoreWildUntil, Date() < until { return }
         let already = store.state.discovered.contains { $0.species == "Rock Critter" }
         store.discoverWild()
         store.progressQuest("find")
