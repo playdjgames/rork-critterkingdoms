@@ -7,6 +7,7 @@ struct ForestView: View {
     @State private var playerPos = CGPoint(x: 180, y: 400)
     @State private var joy = CGSize.zero
     @State private var found: Set<String> = []
+    @State private var alreadyCelebrated = UserDefaults.standard.bool(forKey: "forestCelebrated")
     @State private var toastName: String?
     @State private var toastScale: CGFloat = 0.5
     @State private var toastWork: DispatchWorkItem?
@@ -75,7 +76,7 @@ struct ForestView: View {
                 }
             }
             .overlay {
-                if found.count == critters.count {
+                if found.count == critters.count && !alreadyCelebrated {
                     VStack(spacing: 20) {
                         Image(systemName: "star.fill")
                             .font(.system(size: 72))
@@ -85,7 +86,11 @@ struct ForestView: View {
                             .font(.title.weight(.heavy))
                             .fontDesign(.rounded)
                             .foregroundStyle(Theme.ink)
-                        Button("Back to Meadow") { dismiss() }
+                        Button("Back to Meadow") {
+                            UserDefaults.standard.set(true, forKey: "forestCelebrated")
+                            alreadyCelebrated = true
+                            dismiss()
+                        }
                             .buttonStyle(.borderedProminent)
                     }
                     .padding(28)
