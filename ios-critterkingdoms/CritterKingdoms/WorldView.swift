@@ -24,6 +24,16 @@ struct WorldView: View {
     @State private var boatX: CGFloat = 0
     @State private var boatY: CGFloat = 0
     @State private var critterTarget = CGPoint(x: 200, y: 300)
+    // Interaction feedback
+    @State private var feedScale: CGFloat = 1.0
+    @State private var bounceY: CGFloat = 0
+    @State private var crumbsActive = false
+    @State private var crumbsRise = false
+    @State private var crumbsTick = 0
+    @State private var zzzActive = false
+    @State private var zzzRise = false
+    @State private var zzzTick = 0
+    @State private var shownBestFriends = false
     // Frame counters live in a plain class so ticking them doesn't redraw the whole world 60 times a second.
     @State private var counters = TickCounters()
 
@@ -87,12 +97,22 @@ struct WorldView: View {
                     .position(x: size.width * spot.0, y: size.height * spot.1)
                 }
                 .allowsHitTesting(false)
-                // Objects with soft shadows
-                bed.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(bedSpot, size))
-                foodBowl.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(foodSpot, size))
-                ball.shadow(color: .black.opacity(0.18), radius: 3, y: 2).position(point(ballSpot, size))
+                // Objects with soft shadows and big touch targets for small fingers
+                bed.shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                    .frame(width: 70, height: 70).contentShape(Rectangle())
+                    .position(point(bedSpot, size))
+                foodBowl.shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                    .frame(width: 70, height: 70).contentShape(Rectangle())
+                    .position(point(foodSpot, size))
+                ball.shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                    .frame(width: 70, height: 70).contentShape(Rectangle())
+                    .position(point(ballSpot, size))
                 // Wild critter and player keep their existing TimelineView animations
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
+                // Floating action labels: visible only while the player is within 70 points
+                actionLabel("Nap", spot: point(bedSpot, size), p: playerPos)
+                actionLabel("Feed", spot: point(foodSpot, size), p: playerPos)
+                actionLabel("Play", spot: point(ballSpot, size), p: playerPos)
                 } else {
                     // darker ground already handled
                     ForEach(0..<6, id: \.self) { i in
@@ -140,7 +160,11 @@ struct WorldView: View {
                     RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x5D4037)).frame(width: 60, height: 22)
                         .position(x: boatX, y: boatY + 14)
                 }
-                player.position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                player
+                    .scaleEffect(feedScale)
+                    .offset(y: bounceY)
+                    .opacity(isSleeping ? 0.6 : 1)
+                    .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
             .scaleEffect(1.6, anchor: .center)
@@ -278,6 +302,7 @@ struct WorldView: View {
         react("bed", near: point(bedSpot, size), radius: 40, at: p) {
             isSleeping = true
             isPlaying = false
+            napZzz()
             show("\(starterName) curls up for a cozy nap")
         }
         react("food", near: point(foodSpot, size), radius: 40, at: p) {
@@ -286,7 +311,9 @@ struct WorldView: View {
             store.addFriendship(to: store.state.starter?.id ?? UUID())
             store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
+            celebrateFeed()
             show("Yum! \(starterName) loves snacks")
+            checkBestFriends()
             if store.celebrateQuest("feed") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
@@ -295,7 +322,9 @@ struct WorldView: View {
             store.addFriendship(to: store.state.starter?.id ?? UUID())
             store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
+            bounceBall()
             show("Boing! Playtime with \(starterName)")
+            checkBestFriends()
             if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
         }
         if hypot(p.x - followerPos.x, p.y - followerPos.y) < 30 {
@@ -346,6 +375,97 @@ struct WorldView: View {
         if store.celebrateQuest("find") { burst = true; show("Quest complete! +30 coins"); AudioManager.shared.playQuestComplete() }
     }
 
+    // MARK: - Interaction feedback
+
+    /// Floating "Feed" / "Play" / "Nap" tag shown 40 points above an object while the player is within 70 points.
+    @ViewBuilder
+    private func actionLabel(_ text: String, spot: CGPoint, p: CGPoint?) -> some View {
+        let close = p.map { hypot($0.x - spot.x, $0.y - spot.y) < 70 } ?? false
+        if close {
+            Label(text, systemImage: "pawprint.fill")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Theme.cream, in: Capsule())
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                .transition(.opacity)
+                .position(x: spot.x, y: spot.y - 40)
+        }
+    }
+
+    /// Food: puff up to 1.15 for 0.4s, then back, with three yellow crumbs floating up for 0.8s.
+    private func celebrateFeed() {
+        withAnimation(.easeInOut(duration: 0.2)) { feedScale = 1.15 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            withAnimation(.easeInOut(duration: 0.2)) { feedScale = 1.0 }
+        }
+        crumbsTick += 1
+        crumbsActive = true
+        crumbsRise = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { crumbsRise = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
+            crumbsActive = false
+            crumbsRise = false
+        }
+    }
+
+    /// Ball: two hops of 18 points, 0.15s up and 0.15s down each.
+    private func bounceBall() {
+        withAnimation(.easeOut(duration: 0.15)) { bounceY = -18 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.easeIn(duration: 0.15)) { bounceY = 0 }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            withAnimation(.easeOut(duration: 0.15)) { bounceY = -18 }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            withAnimation(.easeIn(duration: 0.15)) { bounceY = 0 }
+        }
+    }
+
+    /// Bed: a small "Zzz" drifting upward for 1.2 seconds.
+    private func napZzz() {
+        zzzTick += 1
+        zzzActive = true
+        zzzRise = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { zzzRise = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) {
+            zzzActive = false
+            zzzRise = false
+        }
+    }
+
+    /// One-time celebration the first time friendship reaches 5.
+    private func checkBestFriends() {
+        guard (store.state.starter?.friendship ?? 0) == 5, !shownBestFriends else { return }
+        shownBestFriends = true
+        show("Best friends forever!")
+        AudioManager.shared.playQuestComplete()
+    }
+
+    private var feedCrumbs: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                Circle().fill(Theme.sun).frame(width: 8)
+                    .offset(x: CGFloat(i - 1) * 12, y: crumbsRise ? -26 : 4)
+                    .opacity(crumbsActive && !crumbsRise ? 1 : 0)
+            }
+        }
+        .animation(.easeOut(duration: 0.8), value: crumbsRise)
+        .id(crumbsTick)
+    }
+
+    private var zzzView: some View {
+        Text("Zzz")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(Theme.ink)
+            .offset(x: 18, y: zzzRise ? -34 : -6)
+            .opacity(zzzActive && !zzzRise ? 1 : 0)
+            .animation(.easeOut(duration: 1.2), value: zzzRise)
+            .id(zzzTick)
+    }
+
     private func show(_ message: String) {
         toast = message
         toastID += 1
@@ -367,7 +487,7 @@ struct WorldView: View {
         ZStack {
             Circle()
                 .fill(Color.white.opacity(0.18))
-                .frame(width: 110, height: 110)
+                .frame(width: 130, height: 130)
                 .shadow(color: .black.opacity(0.12), radius: 4)
             Circle()
                 .fill(Color.white.opacity(0.85))
@@ -417,7 +537,6 @@ struct WorldView: View {
             ZStack {
                 if isSleeping {
                     Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
-                        .opacity(0.65)
                         .offset(y: sin(t * 2) * 1)
                 } else if isPlaying {
                     Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
@@ -449,6 +568,8 @@ struct WorldView: View {
                     Circle().stroke(Color.cyan, lineWidth: 2).frame(width: 36, height: 36)
                     Image(systemName: "sparkle").font(.caption2).offset(x: 14, y: -14)
                 }
+                feedCrumbs.offset(y: -20)
+                zzzView
             }
         }
     }
