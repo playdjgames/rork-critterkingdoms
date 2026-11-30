@@ -111,7 +111,7 @@ struct WorldView: View {
                 ball.shadow(color: .black.opacity(0.18), radius: 3, y: 2)
                     .frame(width: 70, height: 70).contentShape(Rectangle())
                     .position(point(ballSpot, size))
-                // Wild critter and player keep their existing TimelineView animations
+                // Wild critter and player render as plain views; touch reactions are deferred to the next run-loop turn
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
                 // Race finish line: visible only while a race is running.
                 if raceActive {
@@ -291,12 +291,7 @@ struct WorldView: View {
                 guard size.width > 100, size.height > 100 else { return }
                 if joy == .zero {
                     counters.idleTime += 1.0/60.0
-                    if counters.idleTime > 2 && !isSleeping {
-                        isSleeping = true
-                        isPlaying = false
-                    }
                 } else {
-                    if counters.idleTime > 2 { isSleeping = false }
                     counters.idleTime = 0
                 }
                 move(in: size)
@@ -439,12 +434,12 @@ struct WorldView: View {
     }
 
     /// Fires `action` once each time the player enters the radius.
-    private func react(_ key: String, near target: CGPoint, radius: CGFloat, at p: CGPoint, action: () -> Void) {
+    private func react(_ key: String, near target: CGPoint, radius: CGFloat, at p: CGPoint, action: @escaping () -> Void) {
         let inside = hypot(p.x - target.x, p.y - target.y) < radius
         if inside && !nearby.contains(key) {
             nearby.insert(key)
             CrashReporter.note("reaction start: \(key)")
-            action()
+            DispatchQueue.main.async { action() }
             CrashReporter.note("reaction done: \(key) (screen redraw next)")
         } else if !inside && nearby.contains(key) {
             nearby.remove(key)
@@ -631,70 +626,44 @@ struct WorldView: View {
     }
 
     private var player: some View {
-        TimelineView(.animation) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            ZStack {
-                if isSleeping {
-                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
-                        .offset(y: sin(t * 2) * 1)
-                } else if isPlaying {
-                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
-                        .rotationEffect(.degrees(sin(t * 6) * 12))
-                        .offset(y: abs(sin(t * 8)) * -6)
-                } else if isWalking {
-                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
-                        .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
-                        .offset(y: sin(t * 10) * 3)
-                } else {
-                    Image(starterImage).resizable().scaledToFit().frame(width: 48, height: 48)
-                        .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
-                        .offset(y: sin(t * 1.5) * 1)
-                }
-                if (store.state.starter?.friendship ?? 0) >= 5 {
-                    Circle().fill(Color.pink.opacity(0.6)).frame(width: 8).offset(y: 20)
-                }
-                if (store.state.starter?.friendship ?? 0) >= 3 {
-                    Image(systemName: "sparkle").font(.caption2).offset(x: 16, y: -10)
-                }
-                if store.state.discovered.first(where: { $0.isStarter })?.outfit == "hat" {
-                    Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
-                }
-                if store.state.discovered.first(where: { $0.isStarter })?.outfit == "pirate" {
-                    Image(systemName: "eye.fill").offset(y: -8)
-                    Image(systemName: "flag.fill").font(.caption2).offset(x: 18, y: -16)
-                }
-                if store.state.discovered.first(where: { $0.isStarter })?.outfit == "space" {
-                    Circle().stroke(Color.cyan, lineWidth: 2).frame(width: 36, height: 36)
-                    Image(systemName: "sparkle").font(.caption2).offset(x: 14, y: -14)
-                }
-                // Owned Basic Hat: crown stays on in every pose
-                if ownedSimple.contains("simple.hat") {
-                    Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
-                }
+        ZStack {
+            Image(starterImage)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 48, height: 48)
+                .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                .offset(y: isPlaying ? -6 : (isSleeping ? 1 : 0))
+            if (store.state.starter?.friendship ?? 0) >= 5 {
+                Circle().fill(Color.pink.opacity(0.6)).frame(width: 8).offset(y: 20)
+            }
+            if (store.state.starter?.friendship ?? 0) >= 3 {
+                Image(systemName: "sparkle").font(.caption2).offset(x: 16, y: -10)
+            }
+            if store.state.discovered.first(where: { $0.isStarter })?.outfit == "hat" {
+                Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
+            }
+            if store.state.discovered.first(where: { $0.isStarter })?.outfit == "pirate" {
+                Image(systemName: "eye.fill").offset(y: -8)
+                Image(systemName: "flag.fill").font(.caption2).offset(x: 18, y: -16)
+            }
+            if store.state.discovered.first(where: { $0.isStarter })?.outfit == "space" {
+                Circle().stroke(Color.cyan, lineWidth: 2).frame(width: 36, height: 36)
+                Image(systemName: "sparkle").font(.caption2).offset(x: 14, y: -14)
+            }
+            if ownedSimple.contains("simple.hat") {
+                Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
             }
         }
     }
 
     private var wildCritter: some View {
-        TimelineView(.animation) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            Image("gray_rock_critter_sprout_small")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 54, height: 54)
-                .background(alignment: .bottom) {
-                    Ellipse().fill(.black.opacity(0.15)).frame(width: 36, height: 9).offset(y: 3)
-                }
-                .overlay(alignment: .top) {
-                    HStack(spacing: 6) {
-                        Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(-25))
-                        Capsule().fill(Theme.sun).frame(width: 4, height: 12)
-                        Capsule().fill(Theme.sun).frame(width: 4, height: 10).rotationEffect(.degrees(25))
-                    }
-                    .offset(y: -14)
-                }
-                .offset(y: sin(t * 2) * 2)
-        }
+        Image("gray_rock_critter_sprout_small")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 54, height: 54)
+            .background(alignment: .bottom) {
+                Ellipse().fill(.black.opacity(0.15)).frame(width: 36, height: 9).offset(y: 3)
+            }
             .contentShape(Rectangle())
             .accessibilityLabel("Wild critter Pebble")
             .accessibilityAddTraits(.isButton)
