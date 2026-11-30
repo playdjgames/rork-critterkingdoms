@@ -14,6 +14,11 @@ struct AdventureBuilderView: View {
     @State private var selected = "tree"
     @State private var playing = false
     @State private var player = CGPoint(x: 60, y: 200)
+    @State private var joy: CGSize = .zero
+    @State private var bumpUntil: Date? = nil
+    @State private var adventureWon = false
+    @State private var toast: String? = nil
+    @State private var toastTask: Task<Void, Never>? = nil
     private let ticker = Timer.publish(every: 1/30, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -24,39 +29,163 @@ struct AdventureBuilderView: View {
                     Button("Rock") { selected = "rock" }
                     Button("Coin") { selected = "coin" }
                     Button("Clear") { pieces.removeAll(); saveAdventure() }
-                    Button("Play") { playing = true; player = CGPoint(x: 60, y: 200) }
+                    Button("Play") {
+                        playing = true
+                        adventureWon = false
+                        player = CGPoint(x: 60, y: 200)
+                    }
                 }
                 .padding()
             } else {
                 Button("Stop") { playing = false }.padding()
             }
-            ZStack {
-                Color.green.opacity(0.3)
-                ForEach(pieces) { p in
-                    Circle().fill(p.kind == "coin" ? Color.yellow : p.kind == "rock" ? Color.gray : Color.green)
-                        .frame(width: 24)
-                        .position(x: p.x, y: p.y)
+            GeometryReader { geo in
+                let size = geo.size
+                ZStack {
+                    Color.green.opacity(0.3)
+                    ForEach(pieces) { p in
+                        Circle().fill(p.kind == "coin" ? Color.yellow : p.kind == "rock" ? Color.gray : Color.green)
+                            .frame(width: 24)
+                            .position(x: p.x, y: p.y)
+                    }
+                    if playing {
+                        Circle().fill(Color.yellow).frame(width: 28).position(player)
+                    }
                 }
-                if playing {
-                    Circle().fill(Color.yellow).frame(width: 28).position(player)
+                .overlay(alignment: .bottomLeading) {
+                    if playing {
+                        miniJoystick.padding(16)
+                    }
                 }
-            }
-            .gesture(DragGesture(minimumDistance: 0).onEnded { v in
-                if !playing {
-                    pieces.append(AdventurePiece(id: UUID(), kind: selected, x: v.location.x, y: v.location.y))
-                    saveAdventure()
+                .overlay(alignment: .top) {
+                    if let toast {
+                        Text(toast)
+                            .font(.headline)
+                            .foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(Theme.meadowLight, in: .capsule)
+                            .transition(.scale.combined(with: .opacity))
+                    }
                 }
-            })
-            .onReceive(ticker) { _ in
-                guard playing else { return }
-                // simple auto-move right for demo
-                player.x += 2
-                if player.x > 350 { playing = false }
+                .overlay {
+                    if adventureWon {
+                        ZStack {
+                            Color.black.opacity(0.35).ignoresSafeArea()
+                            VStack(spacing: 18) {
+                                Text("Adventure complete!")
+                                    .font(.title.bold())
+                                    .foregroundStyle(Theme.ink)
+                                finishBackButton
+                            }
+                            .padding(28)
+                            .background(Theme.cream, in: RoundedRectangle(cornerRadius: 20))
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: toast)
+                .animation(.easeInOut(duration: 0.2), value: adventureWon)
+                .gesture(DragGesture(minimumDistance: 0).onEnded { v in
+                    if !playing {
+                        pieces.append(AdventurePiece(id: UUID(), kind: selected, x: v.location.x, y: v.location.y))
+                        saveAdventure()
+                    }
+                })
+                .onReceive(ticker) { _ in
+                    guard playing, !adventureWon else { return }
+                    tick(size: size)
+                }
             }
         }
         .navigationTitle("Adventure Builder")
         .onAppear { loadAdventure() }
     }
+
+    /// Small play joystick in the bottom-left, same style as the Meadow's, 90 points wide.
+    private var miniJoystick: some View {
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(0.7))
+                .frame(width: 90, height: 90)
+                .shadow(color: .black.opacity(0.12), radius: 4)
+            Circle()
+                .fill(Color.white.opacity(0.95))
+                .frame(width: 34, height: 34)
+                .offset(joy)
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+        }
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    let limit: CGFloat = 25
+                    joy = CGSize(
+                        width: min(max(v.translation.width, -limit), limit),
+                        height: min(max(v.translation.height, -limit), limit)
+                    )
+                }
+                .onEnded { _ in
+                    withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.7)) {
+                        joy = .zero
+                    }
+                }
+        )
+        .accessibilityLabel("Movement control")
+    }
+
+    /// Big green Back button for the win overlay.
+    private var finishBackButton: some View {
+        Button("Back") {
+            adventureWon = false
+            playing = false
+            player = CGPoint(x: 60, y: 200)
+        }
+        .buttonStyle(BigKidButtonStyle())
+        .frame(maxWidth: 220)
+    }
+
+    // MARK: - Play tick
+
+    private func tick(size: CGSize) {
+        // Collect coins first, so a bump never blocks a pickup.
+        for p in pieces where p.kind == "coin" && hypot(p.x - player.x, p.y - player.y) < 20 {
+            pieces.removeAll { $0.id == p.id }
+            saveAdventure()
+            store.addCoins(5)
+            showToast("Got a coin!")
+        }
+        // Bumped into a tree or rock: no movement for 0.3 seconds.
+        if let until = bumpUntil {
+            if Date() < until { return }
+            bumpUntil = nil
+        }
+        for p in pieces where p.kind != "coin" && hypot(p.x - player.x, p.y - player.y) < 20 {
+            bumpUntil = Date().addingTimeInterval(0.3)
+            showToast("Bump!")
+            return
+        }
+        // Move with the joystick, clamped inside the green area.
+        let speed: CGFloat = 0.06
+        player.x = min(max(14, player.x + joy.width * speed), size.width - 14)
+        player.y = min(max(14, player.y + joy.height * speed), size.height - 14)
+        // Win: reach the right edge.
+        if player.x > size.width - 40 {
+            playing = false
+            adventureWon = true
+        }
+    }
+
+    private func showToast(_ message: String) {
+        toast = message
+        toastTask?.cancel()
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            toast = nil
+        }
+    }
+
+    // MARK: - Save / load (unchanged)
 
     private func saveAdventure() {
         if let data = try? JSONEncoder().encode(pieces) {
