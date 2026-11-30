@@ -112,6 +112,14 @@ struct WorldView: View {
                     .position(point(ballSpot, size))
                 // Wild critter and player keep their existing TimelineView animations
                 wildCritter.position(point(wildSpot, size)).onTapGesture { discover() }
+                // Race finish line: visible only while a race is running.
+                if raceActive {
+                    Rectangle().fill(Theme.sun)
+                        .frame(width: 8, height: 80)
+                        .position(point(wildSpot, size))
+                        .allowsHitTesting(false)
+                        .accessibilityLabel("Race finish line")
+                }
                 // Floating action labels: visible only while the player is within 70 points
                 actionLabel("Nap", spot: point(bedSpot, size), p: playerPos)
                 actionLabel("Feed", spot: point(foodSpot, size), p: playerPos)
@@ -210,7 +218,9 @@ struct WorldView: View {
                     Button(raceActive ? "Racing..." : "Race") {
                         raceActive = true
                         raceTime = 0
+                        show("Race to Pebble!")
                     }
+                    .disabled(raceActive)
                     Button {
                         loadOwned() // fresh read so a purchase in the Shop shows up right away
                         showItems = true
@@ -395,8 +405,12 @@ struct WorldView: View {
         // Race finish: checked directly so it works even if already standing near the wild Critter.
         if raceActive && hypot(p.x - point(wildSpot, size).x, p.y - point(wildSpot, size).y) < 50 {
             raceActive = false
-            show("Finished in \(Int(raceTime))s")
-            if raceTime < 8 { store.addCoins(10) }
+            if raceTime < 10 {
+                store.addCoins(10)
+                show("Finished in \(Int(raceTime)) seconds +10 coins")
+            } else {
+                show("Finished in \(Int(raceTime)) seconds")
+            }
         }
         react("wild2", near: point(secondWildSpot, size), radius: 50, at: p) {
             store.discoverSecond()
