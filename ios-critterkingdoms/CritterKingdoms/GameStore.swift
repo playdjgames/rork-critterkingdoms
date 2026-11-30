@@ -60,7 +60,14 @@ final class GameStore {
     }
 
     func addCoins(_ amount: Int) {
+        guard amount > 0 else { return }
         state.coins += amount
+        if let i = state.quests.firstIndex(where: { $0.id == "coins" && $0.progress < $0.goal }) {
+            state.quests[i].progress = min(state.quests[i].goal, state.quests[i].progress + amount)
+            if state.quests[i].progress >= state.quests[i].goal {
+                state.coins += rewardAmount(for: "coins")
+            }
+        }
         save()
     }
 
@@ -119,7 +126,7 @@ final class GameStore {
         if let i = state.quests.firstIndex(where: { $0.id == id && $0.progress < $0.goal }) {
             state.quests[i].progress += 1
             if state.quests[i].progress >= state.quests[i].goal {
-                addCoins(rewardAmount(for: id))
+                if id != "coins" { addCoins(rewardAmount(for: id)) }
             }
             save()
         }

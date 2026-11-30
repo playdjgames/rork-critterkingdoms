@@ -140,7 +140,6 @@ struct WorldView: View {
                             .onTapGesture {
                                 collected.insert(i)
                                 store.addCoins(1)
-                                store.progressQuest("coins")
                                 show("Found a coin!")
                             }
                     }
