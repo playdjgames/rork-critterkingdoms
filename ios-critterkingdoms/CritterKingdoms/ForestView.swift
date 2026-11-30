@@ -106,6 +106,9 @@ struct ForestView: View {
             }
         }
         .navigationTitle("Forest")
+        .onAppear {
+            loadFound()
+        }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: found)
     }
 
@@ -127,6 +130,19 @@ struct ForestView: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    private func loadFound() {
+        if let data = UserDefaults.standard.data(forKey: "forestFound"),
+           let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
+            found = set
+        }
+    }
+
+    private func saveFound() {
+        if let data = try? JSONEncoder().encode(found) {
+            UserDefaults.standard.set(data, forKey: "forestFound")
+        }
+    }
+
     /// Tapping an unfound critter: sound, discover, coins, quest progress, big toast, hide.
     private func find(_ c: (name: String, image: String, spot: CGPoint)) {
         guard !found.contains(c.name) else { return }
@@ -140,6 +156,11 @@ struct ForestView: View {
             store.progressQuest("find")
         }
         found.insert(c.name)
+        saveFound()
+        // Third find: top the quest up, but only if it isn't already complete.
+        if found.count == critters.count && !store.celebrateQuest("find") {
+            store.progressQuest("find")
+        }
         // Large center toast, scaling up from 0.5, for 2 seconds.
         toastWork?.cancel()
         toastName = c.name
