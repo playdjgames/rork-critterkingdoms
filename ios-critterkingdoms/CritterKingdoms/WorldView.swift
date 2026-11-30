@@ -34,6 +34,8 @@ struct WorldView: View {
     @State private var zzzRise = false
     @State private var zzzTick = 0
     @State private var shownBestFriends = false
+    @State private var petPos = CGPoint(x: 240, y: 360)
+    @State private var showItems = false
     // Frame counters live in a plain class so ticking them doesn't redraw the whole world 60 times a second.
     @State private var counters = TickCounters()
 
@@ -48,6 +50,7 @@ struct WorldView: View {
         inForest ? CGPoint(x: 0.3, y: 0.4) : CGPoint(x: 0.64, y: 0.40)
     }
     private let secondWildSpot = CGPoint(x: 0.8, y: 0.65)
+    private let extraBallSpot = CGPoint(x: 0.55, y: 0.42)
 
     private let coinSpots = [CGPoint(x: 0.3, y: 0.55), CGPoint(x: 0.7, y: 0.3), CGPoint(x: 0.5, y: 0.75)]
     @State private var collected: Set<Int> = []
@@ -139,19 +142,25 @@ struct WorldView: View {
                         .position(x: item.x, y: item.y)
                         .allowsHitTesting(false)
                 }
-                ForEach(StoreCatalog.items.filter { ownedSimple.contains($0.id) }) { item in
-                    switch item.id {
-                    case "simple.flower":
-                        Circle().fill(Color.pink).frame(width: 14).position(x: size.width * 0.2, y: size.height * 0.3)
-                    case "simple.ball":
-                        Circle().fill(Color.blue).frame(width: 18).position(x: size.width * 0.35, y: size.height * 0.45)
-                    case "simple.rock":
-                        Circle().fill(Color.gray).frame(width: 16).position(x: size.width * 0.55, y: size.height * 0.6)
-                    case "simple.hat":
-                        Image(systemName: "crown.fill").foregroundStyle(.yellow).position(x: size.width * 0.25, y: size.height * 0.5)
-                    default:
-                        EmptyView()
+                // Owned shop items appear in the meadow every load
+                if ownedSimple.contains("simple.ball") {
+                    Circle().fill(Color.blue).frame(width: 20)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                        .frame(width: 70, height: 70).contentShape(Rectangle())
+                        .position(point(extraBallSpot, size))
+                }
+                if ownedSimple.contains("simple.flower") {
+                    ZStack {
+                        Circle().fill(Color.pink).frame(width: 12).offset(x: -8, y: -4)
+                        Circle().fill(Color.pink).frame(width: 12).offset(x: 8, y: -2)
+                        Circle().fill(Color.pink).frame(width: 12).offset(y: 6)
                     }
+                    .position(x: size.width * 0.18, y: size.height * 0.28)
+                    .allowsHitTesting(false)
+                }
+                if ownedSimple.contains("simple.rock") {
+                    RoundedRectangle(cornerRadius: 4).fill(Color.gray).frame(width: 22, height: 14)
+                        .position(x: size.width * 0.62, y: size.height * 0.58)
                 }
                 Circle().fill(Color.green).frame(width: 24)
                     .position(point(secondWildSpot, size))
@@ -165,6 +174,11 @@ struct WorldView: View {
                     .offset(y: bounceY)
                     .opacity(isSleeping ? 0.6 : 1)
                     .position(playerPos ?? CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                if ownedSimple.contains("simple.critter") {
+                    Image("gray_rock_critter_sprout_small")
+                        .resizable().scaledToFit().frame(width: 44, height: 44)
+                        .position(petPos)
+                }
                 Circle().fill(Color.orange).frame(width: 28).position(followerPos)
             }
             .scaleEffect(1.6, anchor: .center)
@@ -192,11 +206,36 @@ struct WorldView: View {
                 .padding(.bottom, 12)
             }
             .overlay(alignment: .topTrailing) {
-                Button(raceActive ? "Racing..." : "Race") {
-                    raceActive = true
-                    raceTime = 0
+                HStack(spacing: 12) {
+                    Button(raceActive ? "Racing..." : "Race") {
+                        raceActive = true
+                        raceTime = 0
+                    }
+                    Button {
+                        loadOwned() // fresh read so a purchase in the Shop shows up right away
+                        showItems = true
+                    } label: {
+                        Label("Items", systemImage: "bag.fill")
+                    }
                 }
                 .padding()
+            }
+            .sheet(isPresented: $showItems) {
+                NavigationStack {
+                    List {
+                        let ownedItems = StoreCatalog.items.filter { ownedSimple.contains($0.id) }
+                        if ownedItems.isEmpty {
+                            Label("No items yet — visit the Shop!", systemImage: "cart")
+                        } else {
+                            ForEach(ownedItems) { item in
+                                Label(item.name, systemImage: "gift.fill")
+                            }
+                        }
+                    }
+                    .navigationTitle("Your Items")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+                .presentationDetents([.medium])
             }
             .overlay(alignment: .top) {
                 Button(inForest ? "Back to Meadow" : "Enter Forest") {
@@ -219,10 +258,7 @@ struct WorldView: View {
                 .padding(.top, 44)
             }
             .onAppear {
-                if let data = UserDefaults.standard.data(forKey: "ownedItems"),
-                   let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
-                    ownedSimple = set
-                }
+                loadOwned()
                 if playerPos == nil {
                     playerPos = CGPoint(x: size.width * 0.38, y: size.height * 0.5)
                 }
@@ -245,6 +281,7 @@ struct WorldView: View {
                     counters.idleTime = 0
                 }
                 move(in: size)
+                updatePet()
                 let walking = joy != .zero
                 if isWalking != walking { isWalking = walking }
                 // Follower wanders to random spots only while the player isn't leading it.
@@ -326,6 +363,19 @@ struct WorldView: View {
             show("Boing! Playtime with \(starterName)")
             checkBestFriends()
             if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
+        }
+        // The owned Toy Ball works exactly like the main one
+        if ownedSimple.contains("simple.ball") {
+            react("ball2", near: point(extraBallSpot, size), radius: 40, at: p) {
+                isPlaying = true
+                isSleeping = false
+                store.addFriendship(to: store.state.starter?.id ?? UUID())
+                store.progressQuest("play")
+                AudioManager.shared.playSFX("boing")
+                bounceBall()
+                show("Boing! Playtime with \(starterName)")
+                checkBestFriends()
+            }
         }
         if hypot(p.x - followerPos.x, p.y - followerPos.y) < 30 {
             // critter is close — small hop
@@ -481,6 +531,25 @@ struct WorldView: View {
         CGPoint(x: f.x * size.width, y: f.y * size.height)
     }
 
+    private func loadOwned() {
+        if let data = UserDefaults.standard.data(forKey: "ownedItems"),
+           let set = try? JSONDecoder().decode(Set<String>.self, from: data) {
+            ownedSimple = set
+        }
+    }
+
+    /// The owned Common Critter trails the player, a little slower, 30 points to the right.
+    private func updatePet() {
+        guard ownedSimple.contains("simple.critter"), let p = playerPos else { return }
+        let target = CGPoint(x: p.x + 30, y: p.y)
+        let dx = target.x - petPos.x
+        let dy = target.y - petPos.y
+        if hypot(dx, dy) > 6 {
+            petPos.x += dx * 0.04
+            petPos.y += dy * 0.04
+        }
+    }
+
     // MARK: - Pieces
 
     private var joystick: some View {
@@ -567,6 +636,10 @@ struct WorldView: View {
                 if store.state.starter?.outfit == "space" {
                     Circle().stroke(Color.cyan, lineWidth: 2).frame(width: 36, height: 36)
                     Image(systemName: "sparkle").font(.caption2).offset(x: 14, y: -14)
+                }
+                // Owned Basic Hat: crown stays on in every pose
+                if ownedSimple.contains("simple.hat") {
+                    Image(systemName: "crown.fill").foregroundStyle(.yellow).offset(y: -22)
                 }
                 feedCrumbs.offset(y: -20)
                 zzzView

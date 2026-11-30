@@ -31,6 +31,8 @@ struct StoreView: View {
                                     Button("\(item.coinPrice ?? 0) coins") {
                                         if store.spendCoins(item.coinPrice ?? 0) {
                                             owned.insert(item.id)
+                                            // Make the purchase stick at once: save the game state too.
+                                            store.save()
                                         }
                                     }
                                     .buttonStyle(.bordered)
