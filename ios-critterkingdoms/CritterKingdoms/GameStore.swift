@@ -50,10 +50,12 @@ final class GameStore {
 
     func addFriendship(to id: UUID) {
         if let i = state.discovered.firstIndex(where: { $0.id == id }) {
-            state.discovered[i].friendship = min(5, state.discovered[i].friendship + 1)
+            let current = state.discovered[i].friendship
+            state.discovered[i].friendship = min(5, current + 1)
             // Keep the separate starter copy in sync so the Meadow sees friendship changes.
             if state.starter?.id == id {
-                state.starter?.friendship = state.discovered[i].friendship
+                let newFriendship = state.discovered[i].friendship
+                state.starter?.friendship = newFriendship
             }
             save()
         }
@@ -63,7 +65,9 @@ final class GameStore {
         guard amount > 0 else { return }
         state.coins += amount
         if let i = state.quests.firstIndex(where: { $0.id == "coins" && $0.progress < $0.goal }) {
-            state.quests[i].progress = min(state.quests[i].goal, state.quests[i].progress + amount)
+            let goal = state.quests[i].goal
+            let progress = state.quests[i].progress
+            state.quests[i].progress = min(goal, progress + amount)
             if state.quests[i].progress >= state.quests[i].goal {
                 state.coins += rewardAmount(for: "coins")
             }
