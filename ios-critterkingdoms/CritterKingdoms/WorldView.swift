@@ -34,7 +34,7 @@ struct WorldView: View {
     @State private var zzzActive = false
     @State private var zzzRise = false
     @State private var zzzTick = 0
-    @State private var shownBestFriends = false
+    @State private var shownBestFriends = UserDefaults.standard.bool(forKey: "shownBestFriends")
     @State private var petPos = CGPoint(x: 240, y: 360)
     @State private var showItems = false
     // Frame counters live in a plain class so ticking them doesn't redraw the whole world 60 times a second.
@@ -516,6 +516,7 @@ struct WorldView: View {
     /// One-time celebration the first time friendship reaches 5.
     private func checkBestFriends() {
         guard (store.state.starter?.friendship ?? 0) == 5, !shownBestFriends else { return }
+        UserDefaults.standard.set(true, forKey: "shownBestFriends")
         shownBestFriends = true
         show("Best friends forever!")
         AudioManager.shared.playQuestComplete()
