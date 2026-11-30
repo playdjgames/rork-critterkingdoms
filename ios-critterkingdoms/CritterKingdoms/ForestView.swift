@@ -86,12 +86,20 @@ struct ForestView: View {
                             .font(.title.weight(.heavy))
                             .fontDesign(.rounded)
                             .foregroundStyle(Theme.ink)
-                        Button("Back to Meadow") {
-                            UserDefaults.standard.set(true, forKey: "forestCelebrated")
-                            alreadyCelebrated = true
-                            dismiss()
+                        HStack(spacing: 12) {
+                            Button("Back to Meadow") {
+                                UserDefaults.standard.set(true, forKey: "forestCelebrated")
+                                alreadyCelebrated = true
+                                dismiss()
+                            }
+                                .buttonStyle(.borderedProminent)
+                            Button("Don't show again") {
+                                UserDefaults.standard.set(true, forKey: "forestCelebrated")
+                                alreadyCelebrated = true
+                                dismiss()
+                            }
+                                .buttonStyle(.bordered)
                         }
-                            .buttonStyle(.borderedProminent)
                     }
                     .padding(28)
                     .background(Theme.cream, in: .rect(cornerRadius: 24))
@@ -113,6 +121,9 @@ struct ForestView: View {
         .navigationTitle("Forest")
         .onAppear {
             loadFound()
+            if found.count == critters.count {
+                alreadyCelebrated = UserDefaults.standard.bool(forKey: "forestCelebrated")
+            }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: found)
     }
