@@ -6,16 +6,18 @@ struct StoreView: View {
     @State private var manager = PurchaseManager.shared
     @State private var parentUnlocked = false
     @State private var owned: Set<String> = []
+    @State private var purchaseToast: String?
 
     var body: some View {
         Group {
             if !parentUnlocked {
                 ParentGateView(unlocked: $parentUnlocked)
             } else {
-                Text("Simple items use coins you earn. Specials and coin packs use real money.")
+                Text("Use the coins you earned. Grown-ups can buy special packs.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 List {
                     Section("Simple — use coins") {
                         ForEach(StoreCatalog.items.filter { $0.category == "Simple" }) { item in
@@ -33,9 +35,11 @@ struct StoreView: View {
                                             owned.insert(item.id)
                                             // Make the purchase stick at once: save the game state too.
                                             store.save()
+                                            showGotIt()
                                         }
                                     }
                                     .buttonStyle(.bordered)
+                                    .frame(minHeight: 48)
                                     .disabled(store.state.coins < (item.coinPrice ?? 0))
                                 }
                             }
@@ -69,6 +73,27 @@ struct StoreView: View {
                 UserDefaults.standard.set(data, forKey: "ownedItems")
             }
         }
+        .overlay {
+            if let purchaseToast {
+                Text(purchaseToast)
+                    .font(.headline)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                    .background(Theme.meadowLight, in: .capsule)
+                    .overlay(Capsule().stroke(Theme.leaf, lineWidth: 2))
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: purchaseToast)
+    }
+
+    /// Short, happy confirmation after any successful purchase.
+    private func showGotIt() {
+        purchaseToast = "You got it!"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            purchaseToast = nil
+        }
     }
 
     private func realMoneyRow(_ item: StoreItem) -> some View {
@@ -87,10 +112,12 @@ struct StoreView: View {
                         if await manager.buy(item.id) {
                             let amount = manager.coinsFor(item.id)
                             if amount > 0 { store.addCoins(amount) }
+                            showGotIt()
                         }
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                .frame(minHeight: 48)
             } else {
                 Text("Unavailable")
                     .font(.caption)

@@ -349,9 +349,9 @@ struct WorldView: View {
             store.progressQuest("feed")
             AudioManager.shared.playSFX("yum")
             celebrateFeed()
-            show("Yum! \(starterName) loves snacks")
+            show("Yum! \(starterName) is happy")
             checkBestFriends()
-            if store.celebrateQuest("feed") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
+            if store.celebrateQuest("feed") { burst = true; show("You did it! +20 coins"); AudioManager.shared.playQuestComplete() }
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
@@ -360,9 +360,9 @@ struct WorldView: View {
             store.progressQuest("play")
             AudioManager.shared.playSFX("boing")
             bounceBall()
-            show("Boing! Playtime with \(starterName)")
+            show("Fun! \(starterName) loves playing")
             checkBestFriends()
-            if store.celebrateQuest("play") { burst = true; show("Quest complete! +20 coins"); AudioManager.shared.playQuestComplete() }
+            if store.celebrateQuest("play") { burst = true; show("You did it! +20 coins"); AudioManager.shared.playQuestComplete() }
         }
         // The owned Toy Ball works exactly like the main one
         if ownedSimple.contains("simple.ball") {
@@ -373,7 +373,7 @@ struct WorldView: View {
                 store.progressQuest("play")
                 AudioManager.shared.playSFX("boing")
                 bounceBall()
-                show("Boing! Playtime with \(starterName)")
+                show("Fun! \(starterName) loves playing")
                 checkBestFriends()
             }
         }
@@ -422,7 +422,7 @@ struct WorldView: View {
         store.discoverWild()
         store.progressQuest("find")
         show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
-        if store.celebrateQuest("find") { burst = true; show("Quest complete! +30 coins"); AudioManager.shared.playQuestComplete() }
+        if store.celebrateQuest("find") { burst = true; show("You did it! +30 coins"); AudioManager.shared.playQuestComplete() }
     }
 
     // MARK: - Interaction feedback

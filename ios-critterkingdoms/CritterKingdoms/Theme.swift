@@ -45,3 +45,18 @@ struct SquishButtonStyle: ButtonStyle {
             .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
     }
 }
+
+/// Big, tall, green capsule for the primary buttons kids tap most.
+struct BigKidButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.title3.weight(.bold))
+            .fontDesign(.rounded)
+            .frame(minHeight: 56)
+            .padding(.horizontal, 20)
+            .background(Theme.leaf, in: .capsule)
+            .foregroundStyle(.white)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}

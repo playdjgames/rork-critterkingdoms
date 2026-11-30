@@ -140,8 +140,7 @@ struct HomeView: View {
                 Button("Go do it") {
                     path.append(questDestination(q.id))
                 }
-                .font(.title3.weight(.bold))
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BigKidButtonStyle())
             } else {
                 Text("All quests finished! You are a great friend.")
                     .font(.headline)
@@ -199,20 +198,16 @@ struct HomeView: View {
             HStack(spacing: 18) {
                 icon()
                 Text(title)
-                    .font(.title3.weight(.bold))
-                    .fontDesign(.rounded)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.headline)
-                    .opacity(0.6)
+                    .opacity(0.7)
             }
-            .foregroundStyle(prominent ? .white : Theme.ink)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(prominent ? Theme.leaf : Theme.surface, in: .capsule)
-            .shadow(color: .black.opacity(prominent ? 0.15 : 0.06), radius: 8, y: 4)
+            .frame(maxWidth: .infinity)
+            .contentShape(Capsule())
         }
-        .buttonStyle(SquishButtonStyle())
+        .buttonStyle(BigKidButtonStyle())
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
         .sensoryFeedback(.impact(weight: .light), trigger: path.count)
     }
 }

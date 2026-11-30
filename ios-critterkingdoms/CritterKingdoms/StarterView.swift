@@ -56,14 +56,9 @@ struct StarterView: View {
                                 store.selectStarter(name: trimmed.isEmpty ? chosen : trimmed, species: species)
                             } label: {
                                 Text("Confirm")
-                                    .font(.title3.weight(.bold))
-                                    .fontDesign(.rounded)
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 16)
-                                    .foregroundStyle(.white)
-                                    .background(Theme.leaf, in: .capsule)
                             }
-                            .buttonStyle(SquishButtonStyle())
+                            .buttonStyle(BigKidButtonStyle())
                         }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
