@@ -19,6 +19,7 @@ struct AdventureBuilderView: View {
     @State private var adventureWon = false
     @State private var toast: String? = nil
     @State private var toastTask: Task<Void, Never>? = nil
+    @State private var canvasSize: CGSize = .zero
     private let ticker = Timer.publish(every: 1/30, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -32,7 +33,7 @@ struct AdventureBuilderView: View {
                     Button("Play") {
                         playing = true
                         adventureWon = false
-                        player = CGPoint(x: 60, y: 200)
+                        player = CGPoint(x: min(max(30, 60), canvasSize.width - 30), y: min(max(30, 200), canvasSize.height - 30))
                     }
                 }
                 .padding()
@@ -86,9 +87,15 @@ struct AdventureBuilderView: View {
                 }
                 .animation(.spring(response: 0.3, dampingFraction: 0.8), value: toast)
                 .animation(.easeInOut(duration: 0.2), value: adventureWon)
+                .onChange(of: size) { _, new in
+                    canvasSize = new
+                }
+                .onAppear { canvasSize = size }
                 .gesture(DragGesture(minimumDistance: 0).onEnded { v in
                     if !playing {
-                        pieces.append(AdventurePiece(id: UUID(), kind: selected, x: v.location.x, y: v.location.y))
+                        let clampedX = min(max(20, v.location.x), size.width - 20)
+                        let clampedY = min(max(20, v.location.y), size.height - 20)
+                        pieces.append(AdventurePiece(id: UUID(), kind: selected, x: clampedX, y: clampedY))
                         saveAdventure()
                     }
                 })
