@@ -353,7 +353,7 @@ struct WorldView: View {
             celebrateFeed()
             show("Yum! \(starterName) is happy")
             checkBestFriends()
-            if store.celebrateQuest("feed") { burst = true; show("You did it! +20 coins"); AudioManager.shared.playQuestComplete() }
+            if store.celebrateQuest("feed") { burst = true; show("You did it! +\(store.rewardAmount(for: "feed")) coins"); AudioManager.shared.playQuestComplete() }
         }
         react("ball", near: point(ballSpot, size), radius: 40, at: p) {
             isPlaying = true
@@ -366,7 +366,7 @@ struct WorldView: View {
             bounceBall()
             show("Fun! \(starterName) loves playing")
             checkBestFriends()
-            if store.celebrateQuest("play") { burst = true; show("You did it! +20 coins"); AudioManager.shared.playQuestComplete() }
+            if store.celebrateQuest("play") { burst = true; show("You did it! +\(store.rewardAmount(for: "play")) coins"); AudioManager.shared.playQuestComplete() }
         }
         // The owned Toy Ball works exactly like the main one
         if ownedSimple.contains("simple.ball") {
@@ -430,7 +430,7 @@ struct WorldView: View {
         store.discoverWild()
         store.progressQuest("find")
         show(already ? "Pebble is happy to see you!" : "Pebble joined your book!")
-        if store.celebrateQuest("find") { burst = true; show("You did it! +30 coins"); AudioManager.shared.playQuestComplete() }
+        if store.celebrateQuest("find") { burst = true; show("You did it! +\(store.rewardAmount(for: "find")) coins"); AudioManager.shared.playQuestComplete() }
     }
 
     // MARK: - Interaction feedback

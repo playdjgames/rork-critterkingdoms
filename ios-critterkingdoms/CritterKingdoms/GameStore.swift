@@ -106,11 +106,20 @@ final class GameStore {
         }
     }
 
+    func rewardAmount(for questID: String) -> Int {
+        switch questID {
+        case "find": return 30
+        case "build": return 15
+        case "coins": return 25
+        default: return 20
+        }
+    }
+
     func progressQuest(_ id: String) {
         if let i = state.quests.firstIndex(where: { $0.id == id && $0.progress < $0.goal }) {
             state.quests[i].progress += 1
             if state.quests[i].progress >= state.quests[i].goal {
-                addCoins(id == "find" ? 30 : id == "build" ? 15 : id == "coins" ? 25 : 20)
+                addCoins(rewardAmount(for: id))
             }
             save()
         }
